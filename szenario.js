@@ -327,13 +327,13 @@
       '.sz-auf { position:absolute; left:10px; right:10px; top:calc(100% - 8px); z-index:40; text-align:left;',
       '  background:var(--navy3,#111a2d); border:1px solid rgba(255,255,255,0.18); border-radius:10px; padding:10px 12px;',
       '  box-shadow:0 16px 36px rgba(0,0,0,0.5); opacity:0; visibility:hidden; transform:translateY(-5px); transition:opacity .15s, transform .15s; }',
-      '.sz-kpi.hat-auf:hover .sz-auf, .sz-kpi.hat-auf:focus .sz-auf, .sz-kpi.hat-auf:focus-within .sz-auf { opacity:1; visibility:visible; transform:translateY(0); }',
+      '.sz-kpi.hat-auf:hover .sz-auf, .sz-kpi.hat-auf:focus .sz-auf, .sz-kpi.hat-auf:focus-within .sz-auf,',
+      '.sz-kpi.hat-auf.auf-offen .sz-auf { opacity:1; visibility:visible; transform:translateY(0); }',
       '.sz-auf-t { font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.4px; color:var(--muted); margin-bottom:6px; }',
       '.sz-auf-z { display:flex; justify-content:space-between; gap:16px; font-size:0.8rem; padding:3px 0; color:var(--muted); }',
       '.sz-auf-z b { color:#fff; font-weight:600; white-space:nowrap; }',
       '.sz-auf-z.summe { border-top:1px solid rgba(255,255,255,0.14); margin-top:5px; padding-top:7px; }',
-      '@media (max-width: 700px) { .sz-auf { position:static; left:auto; right:auto; opacity:1; visibility:visible;',
-      '  transform:none; margin-top:10px; box-shadow:none; background:rgba(255,255,255,0.03); } }',
+      '@media (hover: none) { .sz-kpi.hat-auf { cursor:pointer; } }',
       '.sz-hinweise { margin:0 0 18px; display:grid; gap:8px; }',
       '.sz-hinweis { font-size:0.8rem; color:var(--muted); background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-left:3px solid var(--gold); border-radius:8px; padding:10px 14px; line-height:1.5; }',
       '.sz-hinweis b { color:var(--white); font-weight:600; }',
@@ -356,6 +356,22 @@
       '@media (max-width: 980px) { .sz-layout { grid-template-columns:minmax(0,1fr); } .sz-select { min-width:0; width:100%; } .sz-panel { position:static; } .sz-vorlagen { margin-left:0; } }'
     ].join('\n')
     document.head.appendChild(st)
+    aufTippen()
+  }
+
+  // Ohne Maus (Touch) öffnet ein Tipp auf die Kachel die Aufstellung,
+  // ein Tipp daneben schließt sie wieder.
+  function aufTippen () {
+    if (window.__ieAufTippen) return
+    window.__ieAufTippen = true
+    document.addEventListener('click', function (e) {
+      if (window.matchMedia && window.matchMedia('(hover: hover)').matches) return
+      var ziel = e.target && e.target.closest ? e.target.closest('.hat-auf') : null
+      document.querySelectorAll('.hat-auf.auf-offen').forEach(function (el) {
+        if (el !== ziel) el.classList.remove('auf-offen')
+      })
+      if (ziel) ziel.classList.toggle('auf-offen')
+    })
   }
 
   // Kleiner Zweifach-Umschalter im Eingabefeld-Panel

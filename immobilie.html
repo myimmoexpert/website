@@ -385,6 +385,22 @@
     .ub-label .ie-info { margin-left: auto; flex: 0 0 16px; }
     .ub-value { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.2px; }
     .ub-value.gold { color: var(--gold); } .ub-value.green { color: var(--green); } .ub-value.red { color: var(--red); }
+
+    /* Aufstellung, die beim Überfahren einer Kachel aufklappt */
+    .hat-auf { position: relative; outline: none; }
+    .ie-auf { position: absolute; left: 10px; right: 10px; top: calc(100% - 6px); z-index: 60; text-align: left;
+      background: var(--navy3); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px 12px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.55); opacity: 0; visibility: hidden; transform: translateY(-5px);
+      transition: opacity 0.15s, transform 0.15s; }
+    .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf,
+    .hat-auf.auf-offen > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    @media (hover: none) { .hat-auf { cursor: pointer; } }
+    .ie-auf-t { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); margin-bottom: 6px; }
+    .ie-auf-z { display: flex; justify-content: space-between; gap: 14px; font-size: 0.8rem; padding: 3px 0;
+      color: var(--muted); }
+    .ie-auf-z b { color: #fff; font-weight: 600; white-space: nowrap; }
+    .ie-auf-z.summe { border-top: 1px solid rgba(255,255,255,0.14); margin-top: 5px; padding-top: 7px; }
     .ie-sec .pc-card { background: #1f1f23; border-color: rgba(255,255,255,0.09); }
     .ub-charts { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
 
@@ -4297,7 +4313,19 @@
       const kaufpreis = C.kaufpreis(p)
       const wert = C.aktuellerWert(pw)
       const fk = C.restschuld(p, m)
-      const ekEinzahlung = Math.abs(C.summeBis(p, 'einzahlungEk', m))
+      // Einzahlungen und Auszahlungen der Zeile „Einzahlung Eigenkapital" getrennt
+      const ekT = (() => {
+        const c = (p.liquiditaet && p.liquiditaet.cells && p.liquiditaet.cells.einzahlungEk) || {}
+        let ein = 0, aus = 0
+        Object.keys(c).forEach(mm => {
+          if (!/^\d{4}-\d{2}$/.test(mm) || mm > m) return
+          const v = Number(c[mm]) || 0
+          if (v > 0) ein += v
+          else aus += -v
+        })
+        return { ein: ein, aus: aus }
+      })()
+      const ekEinzahlung = ekT.ein - ekT.aus
       const ek = ekEinzahlung || Math.max(0, kaufpreis - Math.abs(C.summeBis(p, 'einzahlungFk', m)))
       const t = C.cfTeile(p, m)
       const tilgBis = Math.abs(C.summeBis(p, 'tilgung', m))
@@ -4308,7 +4336,22 @@
       const kaufFaktor = C.kaufFaktor ? C.kaufFaktor(p) : 0
       const info = txt => `<span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">${esc(txt)}</span></span>`
       // Ohne (i): die Erklärung bleibt als Hinweis am Mauszeiger erhalten
-      const kachel = (l, v, c, i) => `<div class="ub-tile"${i ? ` title="${esc(i)}"` : ''}><span class="ub-label">${esc(l)}</span><span class="ub-value ${c || ''}">${v}</span></div>`
+      const kachel = (l, v, c, i, auf) => `<div class="ub-tile${auf ? ' hat-auf' : ''}"${i ? ` title="${esc(i)}"` : ''}${auf ? ' tabindex="0"' : ''}><span class="ub-label">${esc(l)}</span><span class="ub-value ${c || ''}">${v}</span>${auf || ''}</div>`
+      // Ohne Maus (Touch) öffnet ein Tipp auf die Kachel die Aufstellung
+      if (!window.__ieAufTippen) {
+        window.__ieAufTippen = true
+        document.addEventListener('click', e => {
+          if (window.matchMedia && window.matchMedia('(hover: hover)').matches) return
+          const ziel = e.target && e.target.closest ? e.target.closest('.hat-auf') : null
+          document.querySelectorAll('.hat-auf.auf-offen').forEach(el => {
+            if (el !== ziel) el.classList.remove('auf-offen')
+          })
+          if (ziel) ziel.classList.toggle('auf-offen')
+        })
+      }
+      // Aufstellung, die beim Überfahren der Kachel aufklappt
+      const aufHtml = (titel, zeilen) => `<div class="ie-auf"><div class="ie-auf-t">${esc(titel)}</div>` +
+        zeilen.map(z => `<div class="ie-auf-z${z[2] ? ' summe' : ''}"><span>${esc(z[0])}</span><b>${esc(z[1])}</b></div>`).join('') + '</div>'
 
       const wfl = wohnflaeche(propData)
       const ekWert = Math.max(0, wert - fk)
@@ -4325,8 +4368,13 @@
                wfl ? 'Kaufpreis ÷ Wohnfläche (' + wfl.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' m²)'
                    : 'Wohnfläche in den Einstellungen der Immobilie ergänzen.') +
         kachel('Eigenkapital investiert', formatEur(ekEinzahlung), '',
-               ekEinzahlung ? 'Summe der Zeile „Einzahlung Eigenkapital" aus der Liquiditätsplanung.'
-                            : 'Noch keine Einzahlung Eigenkapital in der Liquiditätsplanung erfasst.') +
+               (ekT.ein || ekT.aus) ? 'Einzahlungen abzüglich Auszahlungen in der Zeile „Einzahlung Eigenkapital" aus der Liquiditätsplanung.'
+                            : 'Noch keine Einzahlung Eigenkapital in der Liquiditätsplanung erfasst.',
+               (ekT.ein || ekT.aus) ? aufHtml('Eigenkapital', [
+                 ['Eingezahltes Eigenkapital', formatEur(ekT.ein)],
+                 ['Ausgezahltes Eigenkapital', formatEur(ekT.aus ? -ekT.aus : 0)],
+                 ['Investiert', formatEur(ekEinzahlung), true],
+               ]) : '') +
         kachel('Kauffaktor', kaufFaktor ? fakF(kaufFaktor) : '–', 'gold',
                'Kaufpreis ÷ zwölf erste erfasste Monatsnettokaltmieten, beides aus der Liquiditätsplanung.')
 

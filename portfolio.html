@@ -291,6 +291,22 @@
     .kpi-trenner { grid-column: 1 / -1; height: 1px; background: rgba(255,255,255,0.16); margin: 6px 0; }
     .kpi-tile { background: var(--navy2); border: 1px solid rgba(255,255,255,0.112); border-radius: 12px;
       padding: 15px 18px; display: flex; flex-direction: column; gap: 5px; }
+
+    /* Aufstellung, die beim Überfahren einer Kachel aufklappt */
+    .hat-auf { position: relative; outline: none; }
+    .ie-auf { position: absolute; left: 10px; right: 10px; top: calc(100% - 6px); z-index: 60; text-align: left;
+      background: var(--navy3); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px 12px;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.55); opacity: 0; visibility: hidden; transform: translateY(-5px);
+      transition: opacity 0.15s, transform 0.15s; }
+    .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf,
+    .hat-auf.auf-offen > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    @media (hover: none) { .hat-auf { cursor: pointer; } }
+    .ie-auf-t { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); margin-bottom: 6px; }
+    .ie-auf-z { display: flex; justify-content: space-between; gap: 14px; font-size: 0.8rem; padding: 3px 0;
+      color: var(--muted); }
+    .ie-auf-z b { color: #fff; font-weight: 600; white-space: nowrap; }
+    .ie-auf-z.summe { border-top: 1px solid rgba(255,255,255,0.14); margin-top: 5px; padding-top: 7px; }
     .kpi-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase;
       letter-spacing: 0.4px; color: var(--muted); }
     .kpi-value { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; }
@@ -520,6 +536,52 @@
       loadPortfolio()
     })
 
+    // ── AUFSTELLUNG BEIM ÜBERFAHREN EINER KACHEL ──
+    // Baut das kleine Panel, das sich unter einer Kachel aufklappt.
+    function aufHtml(titel, zeilen) {
+      return `<div class="ie-auf"><div class="ie-auf-t">${esc(titel)}</div>` +
+        zeilen.map(z => `<div class="ie-auf-z${z[2] ? ' summe' : ''}"><span>${esc(z[0])}</span><b>${esc(z[1])}</b></div>`).join('') +
+        '</div>'
+    }
+
+    // Ohne Maus (Touch) öffnet ein Tipp auf die Kachel die Aufstellung,
+    // ein Tipp daneben schließt sie wieder.
+    function aufTippen() {
+      if (window.__ieAufTippen) return
+      window.__ieAufTippen = true
+      document.addEventListener('click', e => {
+        if (window.matchMedia && window.matchMedia('(hover: hover)').matches) return
+        const ziel = e.target && e.target.closest ? e.target.closest('.hat-auf') : null
+        document.querySelectorAll('.hat-auf.auf-offen').forEach(el => {
+          if (el !== ziel) el.classList.remove('auf-offen')
+        })
+        if (ziel) ziel.classList.toggle('auf-offen')
+      })
+    }
+    aufTippen()
+
+    // Hängt die Aufstellung an eine Kachel (oder entfernt sie wieder)
+    function aufSetzen(el, titel, zeilen) {
+      if (!el) return
+      const alt = el.querySelector(':scope > .ie-auf')
+      if (alt) alt.remove()
+      if (!zeilen || !zeilen.length) {
+        el.classList.remove('hat-auf')
+        el.removeAttribute('tabindex')
+        return
+      }
+      el.classList.add('hat-auf')
+      el.setAttribute('tabindex', '0')
+      el.insertAdjacentHTML('beforeend', aufHtml(titel, zeilen))
+    }
+
+    // Eine Zeile je Immobilie, größter Betrag zuerst
+    function jeImmobilie(werte) {
+      return werte.filter(z => Math.abs(z[1]) > 0.004)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .map(z => [z[0], formatEur(z[1])])
+    }
+
     // ── PORTFOLIOWERT ──
     // Wie der Wert einer Immobilie bestimmt wird, entscheidet die Immobilie
     // selbst (Zahnrad an der Kachel „Aktueller Wert" auf immobilie.html).
@@ -575,6 +637,23 @@
         document.getElementById('sumLiq').textContent       = formatEur(totalLiq)
         document.getElementById('summaryBar').classList.add('visible')
 
+        // Aufstellungen hinter den Kacheln der Summenleiste
+        const nameVon = p => p.bezeichnung || 'Immobilie'
+        const stat = id => (document.getElementById(id) || {}).parentElement
+        aufSetzen(stat('sumKaufpreis'), 'Wert je Immobilie',
+          jeImmobilie(data.map(p => [nameVon(p), (window.IECalc && window.IECalc.aktuellerWert(p)) || 0])))
+        aufSetzen(stat('sumMiete'), 'Kaltmiete je Immobilie',
+          jeImmobilie(data.map((p, i) => [nameVon(p), stats[i].nkm])))
+        aufSetzen(stat('sumCf'), 'Cashflow je Immobilie',
+          jeImmobilie(data.map((p, i) => [nameVon(p), stats[i].cf])))
+        const liqBank = Math.abs(stats.reduce((s, st) => s + st.bankrate, 0))
+        const liqHaus = Math.abs(stats.reduce((s, st) => s + st.hausgeld, 0))
+        aufSetzen(stat('sumLiq'), 'Woraus sich der Betrag ergibt', [
+          ['Kapitaldienst aller Darlehen', formatEur(liqBank)],
+          ['Alle Hausgeldzahlungen', formatEur(liqHaus)],
+          ['Summe', formatEur(liqBank + liqHaus), true],
+        ])
+
         // Kacheln rendern
         data.forEach((p, i) => grid.appendChild(buildTile(p, stats[i])))
       } else {
@@ -608,7 +687,7 @@
       }
 
       const m = window.IECalc.jetztMonat()
-      let aum = 0, fk = 0, kaufpreis = 0, ekEingesetzt = 0, wflSumme = 0
+      let aum = 0, fk = 0, kaufpreis = 0, ekEin = 0, ekAus = 0, wflSumme = 0
       const faktoren = []
       let miete = 0, hausgeld = 0, bankrate = 0, cf = 0
 
@@ -621,7 +700,14 @@
         zaehler[modus] = (zaehler[modus] || 0) + 1
         fk  += window.IECalc.restschuld(p, m)
         kaufpreis += window.IECalc.kaufpreis(p)
-        ekEingesetzt += Math.abs(window.IECalc.summeAlle(p, 'einzahlungEk'))
+        // Einzahlungen und Auszahlungen der Eigenkapital-Zeile getrennt erfassen
+        const ekZ = (p.liquiditaet && p.liquiditaet.cells && p.liquiditaet.cells.einzahlungEk) || {}
+        Object.keys(ekZ).forEach(mm => {
+          if (!/^\d{4}-\d{2}$/.test(mm)) return
+          const v = Number(ekZ[mm]) || 0
+          if (v > 0) ekEin += v
+          else ekAus += -v
+        })
         wflSumme += Number((p.einstellungen && p.einstellungen.wohnflaeche) || 0) || 0
         // Kauffaktor je Immobilie: Kaufpreis ÷ zwölf erste Monatsnettokaltmieten
         const kf = window.IECalc.kaufFaktor ? window.IECalc.kaufFaktor(p) : 0
@@ -646,12 +732,13 @@
           <div class="kpi-group-title">${esc(titel)}</div>
           <div class="kpi-row${vier ? ' vier' : ''}">
             ${kacheln.map(k => k.trenner ? '<div class="kpi-trenner"></div>' : `
-              <div class="kpi-tile"${k.t ? ` title="${esc(k.t)}"` : ''}>
+              <div class="kpi-tile${k.auf ? ' hat-auf' : ''}"${k.t ? ` title="${esc(k.t)}"` : ''}${k.auf ? ' tabindex="0"' : ''}>
                 <span class="kpi-label-row">
                   <span class="kpi-label">${esc(k.l)}</span>
                   ${k.s ? `<span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">${esc(k.s)}</span></span>` : ''}
                 </span>
                 <span class="kpi-value ${k.c || ''}">${k.v}</span>
+                ${k.auf || ''}
               </div>`).join('')}
           </div>
           ${chartId ? `<div id="${chartId}"></div>` : ''}
@@ -670,7 +757,13 @@
           { l: 'Kaufpreis pro m²', v: (kaufpreis > 0 && wflSumme) ? formatEur(kaufpreis / wflSumme) : '–',
             t: wflSumme ? 'Summe der Kaufpreise ÷ Summe der Wohnflächen (' + wflSumme.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' m²)'
                         : 'Wohnfläche in den Einstellungen der Immobilien ergänzen.' },
-          { l: 'Eigenkapital investiert', v: formatEur(ekEingesetzt), t: 'Summe der Zeilen „Einzahlung Eigenkapital" aus der Liquiditätsplanung.' },
+          { l: 'Eigenkapital investiert', v: formatEur(ekEin - ekAus),
+            t: 'Einzahlungen abzüglich Auszahlungen in der Zeile „Einzahlung Eigenkapital" aus der Liquiditätsplanung.',
+            auf: aufHtml('Eigenkapital', [
+              ['Eingezahltes Eigenkapital', formatEur(ekEin)],
+              ['Ausgezahltes Eigenkapital', formatEur(ekAus ? -ekAus : 0)],
+              ['Investiert', formatEur(ekEin - ekAus), true],
+            ]) },
           { l: 'Ø Kauffaktor', v: fak(kaufFaktor), c: 'gold',
             t: 'Je Immobilie: Kaufpreis ÷ zwölf erste erfasste Monatsnettokaltmieten, beides aus der Liquiditätsplanung. Hier der Mittelwert über '
                + faktoren.length + (faktoren.length === 1 ? ' Immobilie.' : ' Immobilien.') },
