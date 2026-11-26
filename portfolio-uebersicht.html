@@ -205,6 +205,11 @@
     .jahr-feld.jahr-offen:focus { border-color: rgba(220,90,90,1); }
     .jahr-unvoll { color: var(--red); font-size: .68rem; font-weight: 700; letter-spacing: .05em;
                    text-transform: uppercase; white-space: nowrap; margin-left: 10px; }
+    .jahr-unvoll.ok { color: var(--green); }
+    /* Nebenkostenabrechnung: Status in der Kopfzeile je Immobilie */
+    .nk-stand { color: var(--red); font-size: .68rem; font-weight: 700; letter-spacing: .05em;
+                text-transform: uppercase; white-space: nowrap; margin-left: 10px; }
+    .nk-stand.ok { color: var(--green); }
     .jahr-einheit { color: var(--muted); font-size: 0.78rem; margin-left: 6px; }
     @media (max-width: 700px) {
       .jahr-tab td { padding: 8px 10px; }
@@ -636,6 +641,17 @@
   <!-- ══ SZENARIORECHNER ══ -->
   <div class="tab-pane" id="pane-szenario">
     <div class="tab-content tab-content-breit" id="szWrap"></div>
+  </div>
+
+  <!-- ══ NEBENKOSTENABRECHNUNG (je Immobilie, eingebettet aus immobilie.html) ══ -->
+  <div class="tab-pane" id="pane-nebenkosten">
+    <div class="tab-content">
+      <div class="jahr-kopf">
+        <label for="nkJahrSelect">Abrechnungsjahr</label>
+        <select class="jahr-select" id="nkJahrSelect"></select>
+      </div>
+      <div id="nkListe"></div>
+    </div>
   </div>
 
   <!-- ══ JAHRESÜBERSICHT (in Entwicklung) ══ -->
@@ -1475,13 +1491,14 @@
     // ════════════════════════════════════════
     // TABS
     // ════════════════════════════════════════
-    const TAB_ORDER = ['uebersicht', 'kontakte', 'planung', 'szenario', 'jahr', 'benachrichtigungen', 'notizen']
+    const TAB_ORDER = ['uebersicht', 'kontakte', 'planung', 'szenario', 'nebenkosten', 'jahr', 'benachrichtigungen', 'notizen']
     // frühere Einzelbereiche auf die zusammengefassten Ansichten umlenken
     // frühere Menüpunkte „Portfoliokennzahlen" und „Bankkonto" gibt es nicht mehr:
     // die Kennzahlen stehen auf portfolio.html, Kontoauszug und Buchungsstatus in der Planung
     const TAB_ALIAS = { todos: 'notizen', notes: 'notizen', aum: 'planung', liquiditaet: 'planung',
                         bank: 'planung', liquiditaetsplanung: 'planung', szenarien: 'szenario', jahresuebersicht: 'jahr',
-                        benachrichtigung: 'benachrichtigungen', hinweise: 'benachrichtigungen' }
+                        benachrichtigung: 'benachrichtigungen', hinweise: 'benachrichtigungen',
+                        nk: 'nebenkosten', nebenkostenabrechnung: 'nebenkosten' }
     function switchTab(name) {
       name = TAB_ALIAS[name] || name
       document.querySelectorAll('.tab-btn').forEach((btn, i) => {
@@ -1494,6 +1511,7 @@
         benachrichtigungen: 'Benachrichtigungen',
         planung:     'Liquiditätsplanung',
         szenario:    'Szenarienrechner',
+        nebenkosten: 'Nebenkostenabrechnung',
         jahr:        'Jahresübersicht',
         notizen:     'Notizen',
         uebersicht:  'Übersicht',
@@ -1507,7 +1525,136 @@
       if (name === 'szenario' && window.IESzenario) window.IESzenario.zeigen(properties)
       if (name === 'benachrichtigungen') bnRender()
       if (name === 'jahr') jahrRender()
+      if (name === 'nebenkosten') nkRender()
     }
+
+    /* ════════════════════════════════════════
+       NEBENKOSTENABRECHNUNG
+       Je Immobilie ein einklappbarer Bereich. Der Inhalt ist der
+       Bereich der Immobilienseite (immobilie.html?embed=nebenkosten),
+       eingebettet – die Logik gibt es damit nur einmal.
+       Status: „Erledigt", wenn alle drei Haken des Jahres gesetzt sind.
+       ════════════════════════════════════════ */
+    let nkJahrAktiv = null
+    let nkDeepLink = true   // ?prop=…&jahr=… nur beim ersten Aufruf auswerten
+    let nkGebautFuer = null  // Jahr und Immobilien, für die die Liste zuletzt gebaut wurde
+
+    function nkErledigt(p, jahr) {
+      const st = (p.nebenkosten && p.nebenkosten.jahre && p.nebenkosten.jahre[jahr]
+                  && p.nebenkosten.jahre[jahr].status) || {}
+      return !!(st.erhalten && st.erstellt && st.abgerechnet)
+    }
+
+    function nkStandHtml(p, jahr) {
+      return nkErledigt(p, jahr)
+        ? '<span class="nk-stand ok" data-nk-stand>Erledigt</span>'
+        : '<span class="nk-stand" data-nk-stand>Offen</span>'
+    }
+
+    function nkRender() {
+      const sel = document.getElementById('nkJahrSelect')
+      const ziel = document.getElementById('nkListe')
+      if (!sel || !ziel) return
+      const jahre = jahrJahre()
+      const jetzt = new Date().getFullYear()
+      const url = new URLSearchParams(location.search)
+      if (nkDeepLink && Number(url.get('jahr')) && jahre.indexOf(Number(url.get('jahr'))) !== -1) {
+        nkJahrAktiv = Number(url.get('jahr'))
+      }
+      if (nkJahrAktiv === null) {
+        let gemerkt = 0
+        try { gemerkt = Number(localStorage.getItem('ie_nk_jahr') || 0) } catch (e) {}
+        if (gemerkt && jahre.indexOf(gemerkt) !== -1) nkJahrAktiv = gemerkt
+      }
+      // Standard: Vorjahr – das ist das Jahr, das abgerechnet wird
+      if (nkJahrAktiv === null || jahre.indexOf(nkJahrAktiv) === -1) {
+        nkJahrAktiv = jahre.indexOf(jetzt - 1) !== -1 ? jetzt - 1 : jahre[0]
+      }
+      sel.innerHTML = jahre.map(j => `<option value="${j}" ${j === nkJahrAktiv ? 'selected' : ''}>${j}</option>`).join('')
+      sel.onchange = () => {
+        nkJahrAktiv = Number(sel.value)
+        try { localStorage.setItem('ie_nk_jahr', String(nkJahrAktiv)) } catch (e) {}
+        nkRender()
+      }
+
+      if (!properties.length) { ziel.innerHTML = '<div class="ov-empty">Noch keine Immobilien im Portfolio.</div>'; nkGebautFuer = null; return }
+      const jahr = nkJahrAktiv
+      // Schon für dieses Jahr gebaut: geöffnete Abrechnungen stehen lassen,
+      // nur den Status in den Kopfzeilen auffrischen
+      const stand = jahr + '|' + properties.map(p => p.id).join(',')
+      if (stand === nkGebautFuer && !(nkDeepLink && url.get('prop'))) {
+        ziel.querySelectorAll('.nk-block').forEach(det => {
+          const p = properties.find(x => x.id === det.dataset.id)
+          const st = det.querySelector('[data-nk-stand]')
+          if (p && st) st.outerHTML = nkStandHtml(p, jahr)
+        })
+        nkDeepLink = false
+        return
+      }
+      nkGebautFuer = stand
+      ziel.innerHTML = ''
+      properties.forEach(p => {
+        const det = document.createElement('details')
+        det.className = 'liq-auf lp-prop nk-block'
+        det.dataset.id = p.id
+        det.innerHTML = `
+          <summary>
+            <span class="liq-auf-chev">▾</span>
+            <span class="liq-auf-titel"><span class="lp-ico">${OBJEKTART_ICONS[p.objektart] || '🏗️'}</span>
+              <span class="lp-name">${esc(p.bezeichnung || 'Immobilie')}</span>
+              ${p.adresse ? `<span class="lp-adr">${esc(p.adresse)}</span>` : ''}
+              ${nkStandHtml(p, jahr)}</span>
+          </summary>
+          <div class="lp-frame-wrap"></div>`
+        det.addEventListener('toggle', () => {
+          if (!det.open) return
+          const wrap = det.querySelector('.lp-frame-wrap')
+          if (wrap.querySelector('iframe')) return
+          wrap.innerHTML = '<div class="lp-lade">Abrechnung wird geladen …</div>'
+          const f = document.createElement('iframe')
+          f.className = 'lp-frame'
+          f.title = 'Nebenkostenabrechnung ' + (p.bezeichnung || 'Immobilie')
+          f.src = 'immobilie.html?id=' + encodeURIComponent(p.id) + '&embed=nebenkosten&jahr=' + jahr
+          f.style.visibility = 'hidden'
+          f.addEventListener('load', () => {
+            f.style.visibility = ''
+            const l = wrap.querySelector('.lp-lade'); if (l) l.remove()
+          })
+          wrap.appendChild(f)
+        })
+        ziel.appendChild(det)
+      })
+
+      // Deep-Link ?prop=… öffnet die Abrechnung dieser Immobilie
+      const prop = nkDeepLink && url.get('prop')
+      nkDeepLink = false
+      const zielDet = prop && ziel.querySelector('.nk-block[data-id="' + CSS.escape(prop) + '"]')
+      if (zielDet) {
+        zielDet.open = true
+        zielDet.classList.add('lp-ziel')
+        setTimeout(() => zielDet.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+        setTimeout(() => zielDet.classList.remove('lp-ziel'), 2600)
+      }
+    }
+
+    // Nachrichten aus den eingebetteten Abrechnungen: Höhe und Bearbeitungsstand
+    window.addEventListener('message', e => {
+      if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return
+      const d = e.data
+      if (d.typ !== 'ie-nk-hoehe' && d.typ !== 'ie-nk-stand') return
+      const det = d.id && document.querySelector('#nkListe .nk-block[data-id="' + CSS.escape(d.id) + '"]')
+      if (d.typ === 'ie-nk-hoehe' && det) {
+        const f = det.querySelector('iframe')
+        if (f) f.style.height = Math.max(200, Number(d.hoehe) || 0) + 'px'
+      }
+      if (d.typ === 'ie-nk-stand') {
+        const p = properties.find(x => x.id === d.id)
+        if (!p || !d.nebenkosten) return
+        p.nebenkosten = d.nebenkosten
+        const st = det && det.querySelector('[data-nk-stand]')
+        if (st) st.outerHTML = nkStandHtml(p, nkJahrAktiv)
+      }
+    })
 
     /* ════════════════════════════════════════
        JAHRESÜBERSICHT
@@ -1672,7 +1819,9 @@
           <span class="liq-auf-titel"><span class="lp-ico">${OBJEKTART_ICONS[p.objektart] || '🏗️'}</span>
             <span class="lp-name">${esc(p.bezeichnung || 'Immobilie')}</span>
             <span class="lp-adr">${esc(p.adresse || '')}</span>
-            <span class="jahr-unvoll" data-jahr-unvoll${jahrOffeneFelder(p, jahr).length ? '' : ' hidden'}>Nicht vollständig</span></span>
+            ${jahrOffeneFelder(p, jahr).length
+              ? '<span class="jahr-unvoll" data-jahr-unvoll>Nicht vollständig</span>'
+              : '<span class="jahr-unvoll ok" data-jahr-unvoll>Vollständig</span>'}</span>
           <span class="lp-cf" data-calc="euer" style="color:${r.euer < 0 ? 'var(--red)' : 'var(--green)'}">${jahrFmt(r.euer)}</span>
         </summary>
         <div class="lp-frame-wrap"><div class="lp-body">
@@ -1762,7 +1911,10 @@
         f.classList.toggle('jahr-offen', offen.includes(f.dataset.key))
       })
       const hinweis = det.querySelector('[data-jahr-unvoll]')
-      if (hinweis) hinweis.hidden = offen.length === 0
+      if (hinweis) {
+        hinweis.classList.toggle('ok', offen.length === 0)
+        hinweis.textContent = offen.length ? 'Nicht vollständig' : 'Vollständig'
+      }
     }
 
     /* Speichern je Immobilie. Ein eigener Timer pro Immobilie, damit sich
@@ -2497,7 +2649,7 @@
       { key: 'b_miete',        label: 'Miete<br><span>nicht gebucht</span>',         art: 'tag' },
       { key: 'b_weitereMiete', label: 'Weitere Miete<br><span>nicht gebucht</span>', art: 'tag' },
       { key: 'b_hausgeld',     label: 'Hausgeld<br><span>nicht gebucht</span>',      art: 'tag' },
-      { key: 'b_darlehen',     label: 'Darlehen<br><span>nicht gebucht</span>',      art: 'tag' },
+      { key: 'b_darlehen',     label: 'Darlehen<br><span>nicht gebucht</span>',      art: 'tagFolge' },
     ]
 
     function bnWert(e, key) {
@@ -2516,8 +2668,9 @@
       monate: 'Nach wie vielen Monaten seit der letzten Mieterhöhung erinnert wird',
       datum:  'Tag und Monat, ab dem an die Abrechnung des Vorjahres erinnert wird',
       tag:    'Ab dem wievielten eines Monats an eine fehlende Buchung erinnert wird',
+      tagFolge: 'Ab dem wievielten des Folgemonats an eine fehlende Buchung erinnert wird',
     }
-    const BN_ZEIT_SUFFIX = { monate: 'Mon.', datum: '', tag: 'des Monats' }
+    const BN_ZEIT_SUFFIX = { monate: 'Mon.', datum: '', tag: 'des Monats', tagFolge: 'des Folgemonats' }
 
     function bnZeitFeld(i, c, e) {
       const w = bnZeitWert(e, c)

@@ -291,6 +291,7 @@
 
     ;[['planung', 'Liquiditätsplanung'],
       ['szenario', 'Szenarienrechner'],
+      ['nebenkosten', 'Nebenkostenabrechnung'],
       ['jahr', 'Jahresübersicht'],
       ['benachrichtigungen', 'Benachrichtigungen'],
       ['notizen', 'Notizen']].forEach(function (v) {

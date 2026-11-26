@@ -19,6 +19,7 @@
     buchungen: { miete: true, weitereMiete: true, hausgeld: true, darlehen: true },
     // Ab welchem Tag im Monat eine fehlende Buchung gemeldet wird.
     // Die Miete kommt oft erst am fünften – vorher ist nichts auffällig.
+    // Beim Darlehen gilt der Tag im Folgemonat (Rate wird nachschüssig gebucht).
     buchungenTag: { miete: 5, weitereMiete: 5, hausgeld: 5, darlehen: 5 },
   }
 
@@ -226,7 +227,7 @@
           items.push({
             id: idN, typ: 'nk', propId: p.id, titel: '🧾 Nebenkostenabrechnung ' + jahr + ' erstellen',
             sub: name + ' · fällig seit ' + datumSchreiben(stichtag),
-            datum: stichtag, href: 'immobilie.html?id=' + p.id + '&tab=nebenkosten',
+            datum: stichtag, href: 'portfolio-uebersicht.html?tab=nebenkosten&prop=' + p.id + '&jahr=' + jahr,
           })
         }
       }
@@ -250,9 +251,11 @@
           Object.keys(erwartet).forEach(function (art) {
             if (!erwartet[art] || !e.buchungen[art]) return
             if (artGebucht(lq, art, m)) return
-            // Erst ab dem eingestellten Tag des jeweiligen Monats erinnern
+            // Erst ab dem eingestellten Tag des jeweiligen Monats erinnern –
+            // beim Darlehen ab dem eingestellten Tag des Folgemonats
             var tag = e.buchungenTag[art]
-            var faelligB = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, tag)
+            var mF = art === 'darlehen' ? monatPlus(m, 1) : m
+            var faelligB = new Date(Number(mF.slice(0, 4)), Number(mF.slice(5, 7)) - 1, tag)
             if (faelligB > heute) return
             var idB = 'buchung|' + p.id + '|' + art + '|' + m
             if (weg[idB]) return

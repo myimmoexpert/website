@@ -578,6 +578,14 @@
       border-radius: 8px; color: var(--white); font-family: inherit; font-size: 0.9rem;
       font-weight: 600; padding: 8px 12px; }
     .nk-kopf .save-indicator { margin-left: auto; }
+    /* Bearbeitungsstand der Abrechnung (drei Haken) */
+    .nk-checks { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nk-check { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: pointer;
+      background: var(--navy2); border: 1px solid rgba(255,255,255,0.175); border-radius: 50px;
+      font-size: 0.82rem; font-weight: 600; color: var(--muted); user-select: none; }
+    .nk-check:hover { border-color: rgba(211,172,95,0.5); }
+    .nk-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--green); cursor: pointer; }
+    .nk-check.an { color: var(--green); border-color: rgba(92,201,138,0.45); background: rgba(92,201,138,0.08); }
 
     .nk-doks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
     @media (max-width: 720px) { .nk-doks { grid-template-columns: 1fr; } }
@@ -766,15 +774,22 @@
     .detail-card, .cl-table, .checklist-card { box-shadow: 0 1px 2px rgba(0,0,0,0.18); }
 
   </style>
-  <script>window.IE_PAGE = { area: 'portfolio', propId: new URLSearchParams(location.search).get('id'), view: new URLSearchParams(location.search).get('tab') || 'uberblick', embed: new URLSearchParams(location.search).get('embed') === 'liquiditaet' }</script>
+  <script>window.IE_PAGE = { area: 'portfolio', propId: new URLSearchParams(location.search).get('id'), view: new URLSearchParams(location.search).get('tab') || 'uberblick', embed: (function (e) { return e === 'liquiditaet' || e === 'nebenkosten' ? e : false })(new URLSearchParams(location.search).get('embed')) }</script>
+  <script>if (window.IE_PAGE.embed) document.documentElement.setAttribute('data-embed', window.IE_PAGE.embed)</script>
   <style>
-    /* ── Eingebettet: nur die Liquiditätsplanung (Portfolio → Liquiditätsplanung) ── */
+    /* ── Eingebettet: nur ein Bereich (Portfolio → Liquiditätsplanung bzw. → Nebenkostenabrechnung) ── */
     html.ie-embed, html.ie-embed body { background: transparent; min-height: 0; }
     html.ie-embed body { display: block; overflow: hidden; }
-    html.ie-embed .prop-header, html.ie-embed #secHost, html.ie-embed footer,
-    html.ie-embed .tab-pane:not(#pane-liquiditaet) { display: none !important; }
-    html.ie-embed #pane-liquiditaet { display: block !important; }
-    html.ie-embed #pane-liquiditaet > .tab-content { max-width: none !important; margin: 0; padding: 16px 18px 18px; }
+    html.ie-embed .prop-header, html.ie-embed #secHost, html.ie-embed footer { display: none !important; }
+    html[data-embed="liquiditaet"] .tab-pane:not(#pane-liquiditaet),
+    html[data-embed="nebenkosten"] .tab-pane:not(#pane-nebenkosten) { display: none !important; }
+    html[data-embed="liquiditaet"] #pane-liquiditaet,
+    html[data-embed="nebenkosten"] #pane-nebenkosten { display: block !important; }
+    html[data-embed="liquiditaet"] #pane-liquiditaet > .tab-content,
+    html[data-embed="nebenkosten"] #pane-nebenkosten > .tab-content { max-width: none !important; margin: 0; padding: 16px 18px 18px; }
+    /* Das Jahr wählt die Portfolioseite */
+    html[data-embed="nebenkosten"] .nk-kopf > label[for="nkJahr"],
+    html[data-embed="nebenkosten"] #nkJahr { display: none !important; }
     html.ie-embed .ie-modal { display: none !important; }
     html.ie-embed .ie-modal.open { display: flex !important; }
   </style>
@@ -1041,6 +1056,7 @@
         <label for="nkJahr">Abrechnungsjahr</label>
         <select id="nkJahr" onchange="nkWechsleJahr(this.value)"
                 title="Die Abrechnung gilt immer für das gesamte Kalenderjahr. Werte aus der Liquiditätsplanung und aus hochgeladenen Abrechnungen werden automatisch eingesetzt und lassen sich überschreiben."></select>
+        <div class="nk-checks" id="nkChecks"></div>
         <div class="save-indicator" id="siNk"></div>
       </div>
 
@@ -1298,18 +1314,20 @@
     // ersten Mal den Einstiegsdialog wie beim Aufklappen des Bereichs.
     // ════════════════════════════════════════
     function embedStart() {
-      const pane = document.getElementById('pane-liquiditaet')
+      const nk = IE_EMBED === 'nebenkosten'
+      const pane = document.getElementById(nk ? 'pane-nebenkosten' : 'pane-liquiditaet')
       let letzte = 0
       const melden = () => {
         const offen = document.querySelector('.liq-modal.open')
         const h = Math.max(Math.ceil(pane.getBoundingClientRect().height), offen ? 640 : 0)
         if (Math.abs(h - letzte) < 2) return
         letzte = h
-        try { window.parent.postMessage({ typ: 'ie-liq-hoehe', id: id, hoehe: h }, location.origin) } catch (e) {}
+        try { window.parent.postMessage({ typ: nk ? 'ie-nk-hoehe' : 'ie-liq-hoehe', id: id, hoehe: h }, location.origin) } catch (e) {}
       }
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(melden).observe(pane)
       new MutationObserver(melden).observe(pane, { subtree: true, attributes: true, attributeFilter: ['class'] })
       melden()
+      if (nk) { setTimeout(melden, 60); return }
       setTimeout(() => { liqScrollToNow(); liqStartAnbieten(); melden() }, 60)
     }
 
@@ -3361,6 +3379,12 @@
       for (let j = jetzt; j >= start; j--) jahre.push(j)
       if (!jahre.length) jahre.push(jetzt)
       nkJahr = String(jahre.includes(jetzt - 1) ? jetzt - 1 : jahre[0])
+      // Eingebettet gibt die Portfolioseite das Jahr vor
+      const jahrParam = Number(new URLSearchParams(location.search).get('jahr'))
+      if (jahrParam >= 1990 && jahrParam <= 2100) {
+        nkJahr = String(jahrParam)
+        if (!jahre.includes(jahrParam)) { jahre.push(jahrParam); jahre.sort((a, b) => b - a) }
+      }
       const sel = document.getElementById('nkJahr')
       if (sel) sel.innerHTML = jahre.map(j => `<option value="${j}" ${String(j) === nkJahr ? 'selected' : ''}>${j}</option>`).join('')
       nkRender()
@@ -4003,11 +4027,40 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     }
 
+    // ── Bearbeitungsstand: drei Haken je Jahr ──────────────────
+    // Alle drei gesetzt = „Erledigt" in der Übersicht der Portfolioseite.
+    const NK_HAKEN = [
+      { key: 'erhalten',    label: 'Abrechnung erhalten' },
+      { key: 'erstellt',    label: 'NK-Abrechnung erstellt' },
+      { key: 'abgerechnet', label: 'Betrag abgerechnet' },
+    ]
+    function nkRenderChecks() {
+      const ziel = document.getElementById('nkChecks')
+      if (!ziel) return
+      const st = nkJ().status || {}
+      ziel.innerHTML = NK_HAKEN.map(h => `
+        <label class="nk-check${st[h.key] ? ' an' : ''}">
+          <input type="checkbox" ${st[h.key] ? 'checked' : ''} onchange="nkHakenSetzen('${h.key}', this.checked)" />
+          ${esc(h.label)}
+        </label>`).join('')
+    }
+    function nkHakenSetzen(key, an) {
+      const j = nkJ()
+      j.status = Object.assign({}, j.status || {}, { [key]: !!an })
+      scheduleSave('x')
+      nkRender()
+    }
+
     function nkRender() {
       if (!nkData) return
+      nkRenderChecks()
       nkRenderDoks()
       nkRenderHv()
       nkRenderMieter()
+      // Eingebettet: der Portfolioseite den Stand melden (Offen / Erledigt)
+      if (IE_EMBED === 'nebenkosten' && window.parent !== window) {
+        try { window.parent.postMessage({ typ: 'ie-nk-stand', id: id, nebenkosten: JSON.parse(JSON.stringify(nkData)) }, location.origin) } catch (e) {}
+      }
     }
 
     // ════════════════════════════════════════
@@ -4020,7 +4073,6 @@
       { key: 'uebersicht',      ico: '📊', titel: 'Übersicht',             panes: ['uebersicht'] },
       { key: 'mietverhaeltnis', ico: '🔑', titel: 'Mietverhältnis',        panes: ['mietverhaeltnis'] },
       { key: 'kontakte',        ico: '👤', titel: 'Kontakte',              panes: ['kontakte'] },
-      { key: 'nebenkosten',     ico: '🧾', titel: 'Nebenkostenabrechnung', panes: ['nebenkosten'] },
       { key: 'checkliste',      ico: '✅', titel: 'Checkliste Kauf',       panes: ['checkliste'] },
       { key: 'notizen',         ico: '📝', titel: 'Notizen',               panes: ['notes'] },
     ]
@@ -4061,13 +4113,14 @@
       box.parentElement.style.display = n ? '' : 'none'
     }
 
-    const IE_EMBED = !!(window.IE_PAGE && window.IE_PAGE.embed)
+    // false oder die eingebettete Ansicht ('liquiditaet' / 'nebenkosten')
+    const IE_EMBED = (window.IE_PAGE && window.IE_PAGE.embed) || false
 
     function buildSections() {
       const host = document.getElementById('secHost')
       if (!host) return
-      // Eingebettet zeigt die Seite nur die Liquiditätsplanung
-      if (IE_EMBED) { document.getElementById('pane-liquiditaet').classList.add('active'); return }
+      // Eingebettet zeigt die Seite nur einen Bereich
+      if (IE_EMBED) { document.getElementById('pane-' + IE_EMBED).classList.add('active'); return }
       // Bereiche starten bei jedem Seitenaufruf geschlossen
       const zu  = SECTIONS.map(d => d.key)
       const aus = lsListe(LS_AUS)
@@ -4143,6 +4196,11 @@
       // Die Liquiditätsplanung liegt seit September 2026 im Portfoliobereich
       if (key === 'liquiditaet' || key === 'liq') {
         window.location.href = 'portfolio-uebersicht.html?tab=planung&prop=' + encodeURIComponent(id)
+        return
+      }
+      // Die Nebenkostenabrechnung liegt zentral im Portfoliobereich
+      if (key === 'nebenkosten' || key === 'nk') {
+        window.location.href = 'portfolio-uebersicht.html?tab=nebenkosten&prop=' + encodeURIComponent(id)
         return
       }
       const ALIAS = { uberblick: 'uebersicht', notes: 'notizen', todos: 'notizen', weg: 'dateien', miet: 'mietverhaeltnis' }
