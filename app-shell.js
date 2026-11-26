@@ -357,27 +357,15 @@
     })
     n.setAttribute('data-key', 'prop:' + p.id)
 
-    // Roter Punkt, wenn in einem Bereich dieser Immobilie etwas offen ist
-    var offen = (window.IEHinweise && window.IEHinweise.sammeln(p)) || []
-    if (offen.length) {
-      var punkt = el('span', 'ie-sb-alert')
-      punkt.title = offen.map(function (h) { return h.titel }).join(' · ')
-      n.appendChild(punkt)
-    }
+    // Kein roter Punkt an der Immobilie – offene Punkte zeigt allein
+    // der Menüpunkt „Benachrichtigungen"
     return n
   }
 
   /* Von der Immobilienseite aufgerufen, wenn ein Hinweis erledigt wurde */
-  window.IEShellRefreshAlerts = function (propId, offeneAnzahl) {
-    var item = document.querySelector('.ie-sb-item[data-key="prop:' + propId + '"]')
-    if (!item) return
-    var punkt = item.querySelector('.ie-sb-alert')
-    if (offeneAnzahl > 0 && !punkt) {
-      item.appendChild(el('span', 'ie-sb-alert'))
-    } else if (!offeneAnzahl && punkt) {
-      punkt.remove()
-    }
-  }
+  // Rote Punkte an Immobilien gibt es nicht mehr – bleibt als leere
+  // Funktion, damit ältere Aufrufe nicht ins Leere laufen
+  window.IEShellRefreshAlerts = function () {}
 
   /* ── Mobil ─────────────────────────────────────────────── */
   function closeMobile () {
@@ -490,6 +478,8 @@
       // damit der Eintrag sofort erscheint und kein Neuladen nötig ist
       // Roter Punkt an einem Menüpunkt (z. B. offene Benachrichtigungen)
       menuePunkt: function (key, an) {
+        // Der rote Punkt erscheint ausschließlich am Menüpunkt „Benachrichtigungen"
+        if (key !== 'benachrichtigungen') return
         var item = document.querySelector('.ie-sb-item[data-key="' + key + '"]')
         // Das Menü wird erst beim DOM-Aufbau gebaut: notfalls kurz später erneut
         if (!item) {

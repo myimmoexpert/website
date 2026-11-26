@@ -4227,8 +4227,9 @@
       document.querySelectorAll('.ie-sec').forEach(sec => {
         const slot = sec.querySelector('.ie-sec-alert-slot')
         if (!slot) return
-        const h = offen.find(x => x.bereich === sec.dataset.sec)
+        // Kein roter Punkt an den Bereichen – nur am Menüpunkt „Benachrichtigungen"
         slot.innerHTML = ''
+        const h = null
         if (!h) return
         const punkt = document.createElement('button')
         punkt.type = 'button'
