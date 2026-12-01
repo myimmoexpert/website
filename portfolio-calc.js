@@ -34,8 +34,40 @@
     return out
   }
 
-  function zellen (p) { return (p.liquiditaet && p.liquiditaet.cells) || {} }
-  function ovs (p)    { return (p.liquiditaet && p.liquiditaet.overrides) || {} }
+  /* Summenzeilen „Miete" (= Nettokaltmiete + Nebenkosten) und „Darlehen"
+     (= Zins + Tilgung, je Darlehen) lassen sich nicht mehr überschreiben.
+     Früher von Hand gesetzte Werte werden einmalig aufgelöst: stehen in den
+     Teilzeilen des Monats keine Beträge, wandert der Wert in die erste
+     Teilzeile (Nettokaltmiete bzw. Zins), sonst gilt die Summe der Teilzeilen.
+     Gibt true zurück, wenn sich etwas geändert hat (dann speichern). */
+  function summenBereinigen (lq) {
+    if (!lq || !lq.overrides) return false
+    var zeilen = [['miete', 'nkm', 'nk']]
+    for (var n = 1; n <= DARLEHEN_MAX; n++) zeilen.push([dKey('bankrate', n), dKey('zins', n), dKey('tilgung', n)])
+    var geaendert = false
+    zeilen.forEach(function (z) {
+      var o = lq.overrides[z[0]]
+      if (!o) return
+      if (!lq.cells) lq.cells = {}
+      var c = lq.cells
+      Object.keys(o).forEach(function (m) {
+        var v = o[m]
+        if (v === undefined || v === null || v === '' || !Number(v)) return
+        var a = Number(c[z[1]] && c[z[1]][m]) || 0
+        var b = Number(c[z[2]] && c[z[2]][m]) || 0
+        if (!a && !b) {
+          if (!c[z[1]]) c[z[1]] = {}
+          c[z[1]][m] = Math.round(Number(v) * 100) / 100
+        }
+      })
+      delete lq.overrides[z[0]]
+      geaendert = true
+    })
+    return geaendert
+  }
+
+  function zellen (p) { if (p.liquiditaet) summenBereinigen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.cells) || {} }
+  function ovs (p)    { if (p.liquiditaet) summenBereinigen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.overrides) || {} }
 
   function wert1 (p, key, m) { return Number(zellen(p)[key] && zellen(p)[key][m]) || 0 }
 
@@ -252,18 +284,18 @@
                         bankrate1: 0, bankrate2: 0, zins2: 0, tilgung2: 0,
                         bankrateN: [], zinsAlle: 0, tilgungAlle: 0, hausgeldN: [],
                         bankrateFix: false, grundsteuer: 0, cf: 0, imBestand: false }
-    var miete    = ov1(p, 'miete', m)    !== null ? ov1(p, 'miete', m)    : wert1(p, 'nkm', m) + wert1(p, 'nk', m)
-    var bankrateFix = ov1(p, 'bankrate', m) !== null
+    // Summenzeilen ergeben sich immer aus ihren Teilzeilen
+    var miete    = wert1(p, 'nkm', m) + wert1(p, 'nk', m)
+    var bankrateFix = false
     var zins = wert1(p, 'zins', m), tilgung = wert1(p, 'tilgung', m)
-    var bankrate1 = bankrateFix ? ov1(p, 'bankrate', m) : zins + tilgung
+    var bankrate1 = zins + tilgung
 
     // Weitere Darlehen (optional je Immobilie)
     var bankrateN = [bankrate1], zinsAlle = zins, tilgungAlle = tilgung
     var bankrate = bankrate1
     for (var n = 2; n <= DARLEHEN_MAX; n++) {
       var zN = wert1(p, dKey('zins', n), m), tN = wert1(p, dKey('tilgung', n), m)
-      var ovN = ov1(p, dKey('bankrate', n), m)
-      var rate = ovN !== null ? ovN : zN + tN
+      var rate = zN + tN
       bankrateN.push(rate)
       zinsAlle += zN; tilgungAlle += tN; bankrate += rate
     }
@@ -315,6 +347,6 @@
     kaufpreis: kaufpreis, uebernahme: uebernahme, stichtag: stichtag, wertBasis: wertBasis, bestandAb: bestandAb,
     nkmBis: nkmBis, ersteNkm: ersteNkm, kaufFaktor: kaufFaktor,
     wert: wert, aktuellerWert: aktuellerWert, wertEinstellung: wertEinstellung, restschuld: restschuld, cfTeile: cfTeile, reihe: reihe,
-    summeAlle: summeAlle, summeBis: summeBis,
+    summeAlle: summeAlle, summeBis: summeBis, summenBereinigen: summenBereinigen,
   }
 })()

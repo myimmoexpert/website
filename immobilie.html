@@ -234,6 +234,8 @@
     .liq-cell { width: 100px; background: transparent; border: none; color: var(--white); font-family: inherit; font-size: 0.8rem; text-align: right; padding: 8px 12px; outline: none; }
     .liq-cell:focus { background: rgba(211,172,95,0.08); }
     .liq-cell.calc { color: #475569; }
+    .liq-cell[readonly] { cursor: default; }
+    .liq-cell.liq-fehler { background: rgba(239,107,107,0.18) !important; }
     .liq-cell.ov { color: var(--white); }
     .liq-cell.neg { color: var(--red); }
     .liq-cell.pos { color: var(--green); }
@@ -970,7 +972,7 @@
     <div class="tab-content" style="max-width:1400px;">
 
       <div class="liq-controls">
-        <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Alle Werte in € · Zelle leeren = zurück zur Formel · Doppelklick = Notiz</span></span>
+        <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Alle Werte in € · Rechnen mit „=", z. B. =320+45,50 – die Formel bleibt erhalten und erscheint beim Klick in die Zelle · Miete und Darlehen sind Summen ihrer Teilzeilen · Doppelklick = Notiz</span></span>
         <button class="liq-btn" onclick="liqOpenImport()">⤒ Tilgungsplan importieren</button>
         <button class="liq-btn" id="liqD2Btn" onclick="liqDarlehenHinzufuegen()">+ Weiteres Darlehen</button>
         <button class="liq-btn" id="liqD2Weg" onclick="liqDarlehenEntfernen()" hidden>− Darlehen entfernen</button>
@@ -2034,6 +2036,8 @@
       liqData = data.liquiditaet || liqDefaults(data)
       if (!liqData.cells)     liqData.cells = {}
       if (!liqData.overrides) liqData.overrides = {}
+      // Früher überschriebene Summenzeilen (Miete, Darlehen) einmalig auflösen
+      const summenBereinigt = !!(window.IECalc && window.IECalc.summenBereinigen(liqData))
       if (!liqData.notes)     liqData.notes = {}
       // Der Zeitraum wird nicht mehr von Hand gesetzt: er beginnt sechs Monate
       // vor der Übernahme und reicht zehn Jahre weit, mindestens aber fünf Jahre
@@ -2046,6 +2050,7 @@
             Object.values(liqData.cells[k] || {}).some(v => Number(v)))) liqData.darlehen2 = true
       liqRender()
       liqD2BtnText()
+      if (summenBereinigt) scheduleSave('l')
     }
 
     // Planungszeitraum: fest an der Übernahme ausgerichtet
@@ -2299,14 +2304,15 @@
       let guthaben = 0
       months.forEach(m => {
         LIQ_ROWS.forEach(r => { if (r.type === 'input') out[r.key][m] = inp(r.key, m) })
-        const miete    = ov('miete', m)      ?? out.nkm[m] + out.nk[m]                       // Miete = NKM + NK
-        const bankrate = ov('bankrate', m)   ?? out.zins[m] + out.tilgung[m]                 // Darlehen = Zins + Tilgung
+        // Summenzeilen – nicht überschreibbar
+        const miete    = out.nkm[m] + out.nk[m]                                              // Miete = NKM + NK
+        const bankrate = out.zins[m] + out.tilgung[m]                                        // Darlehen = Zins + Tilgung
         out.miete[m] = miete; out.bankrate[m] = bankrate
         // Weitere Darlehen
         let bankAlle = bankrate
         for (let n = 2; n <= DMAX; n++) {
           const k = dK('bankrate', n)
-          const r = ov(k, m) ?? out[dK('zins', n)][m] + out[dK('tilgung', n)][m]
+          const r = out[dK('zins', n)][m] + out[dK('tilgung', n)][m]
           out[k][m] = r
           bankAlle += r
         }
@@ -2356,12 +2362,75 @@
       return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
     }
 
-    // Beim Verlassen der Zelle das Ergebnis eintragen
-    function liqZelleRechnen(cell) {
-      const n = liqRechnen(cell.value)
-      if (n === null) return
-      cell.value = liqFmt(n)
-      liqOnEdit(cell)
+    // ── Formeln: „=320+45,50" ──
+    // Das Ergebnis steht in der Tabelle und rechnet überall mit; die Formel
+    // wird daneben gemerkt (liqData.formeln, Schlüssel „Zeile|Monat") und
+    // erscheint wieder, sobald man in die Zelle klickt. Gemerkt wird auch das
+    // Ergebnis – ändert sich der Wert auf anderem Weg (Kontoauszug, Import,
+    // Fortschreiben), gilt die Formel nicht mehr.
+    function liqFormelWert(roh) {
+      const t = String(roh || '').replace(/^\s*=/, '').replace(/[\s€]/g, '')
+      if (!t || !/^[-+*/().,\d]+$/.test(t)) return null
+      const norm = t.replace(/\d[\d.,]*/g, z => {
+        const n = liqParse(z)
+        return n === null ? 'NaN' : String(n)
+      })
+      let n = null
+      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
+      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
+    }
+    // Ohne „=" ist eine Eingabe mit Rechenzeichen keine gültige Zahl
+    const liqHatRechenzeichen = s => /[*/()]|.[+-]/.test(String(s || '').replace(/[\s€]/g, ''))
+
+    function liqStore(row) {
+      const def = LIQ_ROWS.find(r => r.key === row)
+      return def && def.type === 'input' ? liqData.cells : liqData.overrides
+    }
+    // Gültige Formel einer Zelle oder null
+    function liqFormel(row, month) {
+      const f = liqData.formeln && liqData.formeln[row + '|' + month]
+      if (!f || typeof f.f !== 'string') return null
+      const v = liqStore(row)[row]?.[month]
+      if (v === undefined || v === null || v === '' || Math.abs(Number(v) - Number(f.v)) > 0.005) return null
+      return f.f
+    }
+
+    // Beim Hineinklicken: Formel zeigen, sonst die Zahl; Stand für ein
+    // mögliches Zurücksetzen merken
+    const liqVorher = new WeakMap()
+    function liqZelleFokus(cell) {
+      const { row, month } = cell.dataset
+      const k = row + '|' + month
+      liqVorher.set(cell, {
+        v: liqStore(row)[row]?.[month],
+        f: liqData.formeln ? liqData.formeln[k] : undefined,
+      })
+      const f = liqFormel(row, month)
+      if (f && !cell.readOnly) cell.value = f
+      cell.select()
+    }
+
+    // Beim Verlassen: ungültige Eingaben zurücknehmen
+    function liqZelleAbschliessen(cell) {
+      const { row, month } = cell.dataset
+      const roh = cell.value.trim()
+      const formel = roh.startsWith('=')
+      const ungueltig = formel ? liqFormelWert(roh) === null : (roh !== '' && liqHatRechenzeichen(roh))
+      if (!ungueltig) return true
+      const alt = liqVorher.get(cell) || {}
+      const store = liqStore(row)
+      if (!store[row]) store[row] = {}
+      if (alt.v === undefined) delete store[row][month]; else store[row][month] = alt.v
+      if (!liqData.formeln) liqData.formeln = {}
+      if (alt.f === undefined) delete liqData.formeln[row + '|' + month]; else liqData.formeln[row + '|' + month] = alt.f
+      cell.classList.add('liq-fehler')
+      cell.title = formel ? 'Formel nicht lesbar – erlaubt sind Zahlen, + − * / und Klammern.'
+                          : 'Zum Rechnen bitte mit „=" beginnen, z. B. =320+45,50'
+      setTimeout(() => cell.classList.remove('liq-fehler'), 1800)
+      if (cell !== document.activeElement) liqRefreshCells()
+      else cell.value = liqFormel(row, month) || (alt.v === undefined || alt.v === '' ? '' : liqFmt(Number(alt.v) || 0))
+      scheduleSave('l')
+      return false
     }
 
     // ── Rendering ──
@@ -2386,8 +2455,10 @@
           const [, mo] = m.split('-').map(Number)
           const cls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
           if (r.type === 'header') return `<td class="${cls}"></td>`
+          // Summenzeilen (Miete, Darlehen) sind nicht überschreibbar
+          const fest = LIQ_SUMMEN[r.key] ? ' readonly' : ''
           return `<td class="${cls}">
-            <input class="liq-cell" data-row="${r.key}" data-month="${m}" placeholder="0" />
+            <input class="liq-cell" data-row="${r.key}" data-month="${m}" placeholder="0"${fest} />
           </td>`
         }).join('')
         const open = r.toggle && liqOpenGroups.has(r.toggle)
@@ -2410,13 +2481,13 @@
       liqScrollToNow()
       document.querySelectorAll('.liq-cell').forEach(cell => {
         cell.addEventListener('input',    () => liqOnEdit(cell))
-        cell.addEventListener('change',   () => { liqZelleRechnen(cell); liqMaybeOfferForward(cell) })
+        cell.addEventListener('change',   () => { if (liqZelleAbschliessen(cell)) liqMaybeOfferForward(cell) })
         cell.addEventListener('blur',     () => liqRefreshCells())
         cell.addEventListener('keydown',  e  => liqKeyNav(e, cell))
         cell.addEventListener('dblclick', () => liqEditNote(cell))
         cell.addEventListener('contextmenu', e => liqZellMenue(e, cell))
         liqLangdruck(cell)
-        cell.addEventListener('focus',    () => cell.select())
+        cell.addEventListener('focus',    () => liqZelleFokus(cell))
         cell.addEventListener('mouseup',  e  => e.preventDefault())
       })
       liqRefreshCells()
@@ -2828,9 +2899,13 @@
       const val = store[row]?.[month]
       liqHideToast()
       if (val === undefined) return
+      const formel = liqFormel(row, month)
+      if (!liqData.formeln) liqData.formeln = {}
       liqMonths().filter(m => m > month).forEach(m => {
         if (!store[row]) store[row] = {}
         store[row][m] = val
+        if (formel) liqData.formeln[row + '|' + m] = { f: formel, v: Number(val) }
+        else delete liqData.formeln[row + '|' + m]
       })
       liqRefreshCells()
       scheduleSave('l')
@@ -2938,7 +3013,11 @@
               ? (gebucht ? 'Mit einer Buchung aus dem Kontoauszug abgeglichen.'
                          : 'Monat vorbei, keine Bewegung – bestätigt.')
               : ''
-        cell.title = [note, hinweis].filter(Boolean).join('\n')
+        const formel = liqFormel(row, month)
+        const summe = LIQ_SUMMEN[row]
+          ? 'Summe aus ' + LIQ_SUMMEN[row].teile.map(k => (LIQ_ROWS.find(r => r.key === k) || {}).label || k).join(' und ')
+          : ''
+        cell.title = [note, formel ? 'Formel: ' + formel : '', summe, hinweis].filter(Boolean).join('\n')
         td.classList.toggle('has-note', !!note)
       })
       liqRollupGroups(rec)
@@ -3044,6 +3123,27 @@
     function liqOnEdit(cell) {
       const { row, month } = cell.dataset
       const def = LIQ_ROWS.find(r => r.key === row)
+      if (LIQ_SUMMEN[row] || cell.readOnly) return   // Summenzeilen sind fest
+      const roh = cell.value.trim()
+      const k = row + '|' + month
+      if (!liqData.formeln) liqData.formeln = {}
+      // Formel: Ergebnis speichern, Formel daneben merken. Unvollständige
+      // Formeln (noch beim Tippen) ändern nichts.
+      if (roh.startsWith('=')) {
+        const n = liqFormelWert(roh)
+        if (n === null) return
+        const store = liqStore(row)
+        if (!store[row]) store[row] = {}
+        store[row][month] = n
+        liqData.formeln[k] = { f: roh, v: n }
+        clearTimeout(liqEditTimer)
+        liqEditTimer = setTimeout(liqRefreshCells, 350)
+        scheduleSave('l')
+        return
+      }
+      // Rechenzeichen ohne „=" gelten nicht – beim Verlassen wird zurückgesetzt
+      if (roh && liqHatRechenzeichen(roh)) return
+      delete liqData.formeln[k]
       const n = liqParse(cell.value)
       if (def.type === 'input') {
         if (!liqData.cells[row]) liqData.cells[row] = {}

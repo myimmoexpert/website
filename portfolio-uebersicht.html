@@ -126,6 +126,7 @@
                 font-family: inherit; font-size: 0.8rem; text-align: right; padding: 8px 12px; }
     .liq-cell:focus { background: rgba(211,172,95,0.08); }
     .liq-cell.calc { color: #475569; }
+    .liq-cell.liq-fehler { background: rgba(239,107,107,0.18) !important; }
     .liq-cell::placeholder { color: rgba(155,150,140,0.25); }
     .liq-cell.neg { color: var(--red); }
     .liq-cell.pos { color: var(--green); }
@@ -793,6 +794,13 @@
         sb.from('portfolio_overview').select('*').eq('user_id', currentUserId).maybeSingle(),
       ])
       properties = props || []
+      // Früher überschriebene Summenzeilen (Miete, Darlehen) einmalig auflösen und speichern
+      properties.forEach(p => {
+        if (p.liquiditaet && window.IECalc && window.IECalc.summenBereinigen(p.liquiditaet)) {
+          sb.from('portfolio').update({ liquiditaet: p.liquiditaet }).eq('id', p.id)
+            .then(({ error }) => { if (error) console.error('Summenzeilen bereinigen fehlgeschlagen:', error) })
+        }
+      })
       if (ov) overview = {
         kontakte: ov.kontakte || [], todos: ov.todos || [], notes: ov.notes || '',
         kontostand: ov.kontostand, kontostandDatum: ov.kontostand_datum,
@@ -829,10 +837,10 @@
       const c   = k => Number(cells[k]?.[nowM]) || 0
       const ov  = k => { const v = ovs[k]?.[nowM]; return (v === undefined || v === null || v === '') ? null : Number(v) }
       const kaufpreis = Math.abs(sum('kaufpreis')) || p.kaufpreis || 0
-      const miete    = ov('miete') ?? c('nkm') + c('nk')
+      const miete    = c('nkm') + c('nk')
       let bankrate = 0
       for (let n = 1; n <= DMAX; n++) {
-        bankrate += ov(dK('bankrate', n)) ?? c(dK('zins', n)) + c(dK('tilgung', n))
+        bankrate += c(dK('zins', n)) + c(dK('tilgung', n))
       }
       // CF Wohnung ohne Grundsteuer – die steht unterhalb davon
       let hausgeld = 0
@@ -996,13 +1004,14 @@
       let guthaben = 0
       months.forEach(m => {
         LIQ_ROWS.forEach(r => { if (r.type === 'input') out[r.key][m] = inp(r.key, m) })
-        const miete    = ov('miete', m) ?? out.nkm[m] + out.nk[m]
-        const bankrate = ov('bankrate', m) ?? out.zins[m] + out.tilgung[m]
+        // Summenzeilen ergeben sich immer aus ihren Teilzeilen
+        const miete    = out.nkm[m] + out.nk[m]
+        const bankrate = out.zins[m] + out.tilgung[m]
         out.miete[m] = miete; out.bankrate[m] = bankrate
         let bankAlle = bankrate
         for (let n = 2; n <= DMAX; n++) {
           const k = dK('bankrate', n)
-          const r = ov(k, m) ?? out[dK('zins', n)][m] + out[dK('tilgung', n)][m]
+          const r = out[dK('zins', n)][m] + out[dK('tilgung', n)][m]
           out[k][m] = r
           bankAlle += r
         }
@@ -1124,6 +1133,20 @@
       const n = parseFloat(t)
       return isNaN(n) ? null : n
     }
+    // Formel „=…": Ergebnis oder null. Ohne „=" wird nicht gerechnet.
+    function ieFormelWert(s) {
+      const t = String(s || '').replace(/^\s*=/, '').replace(/[\s€]/g, '')
+      if (!t || !/^[-+*/().,\d]+$/.test(t)) return null
+      const norm = t.replace(/\d[\d.,]*/g, z => {
+        const n = ieZahl(z)
+        return n === null ? 'NaN' : String(n)
+      })
+      let n = null
+      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
+      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
+    }
+    const ieHatRechenzeichen = s => /[*/()]|.[+-]/.test(String(s || '').replace(/[\s€]/g, ''))
+
     function ieRechnen(s) {
       if (typeof s !== 'string') return null
       const t = s.replace(/[\s€]/g, '')
@@ -1216,7 +1239,16 @@
         </table>`
       scroll.querySelectorAll('.adm-cell').forEach(c => {
         c.addEventListener('change', () => admZelleGeaendert(c))
-        c.addEventListener('focus', () => c.select())
+        c.addEventListener('focus', () => {
+          // Formel zeigen, solange sie zum gespeicherten Wert passt
+          const f = admFormel(c.dataset.adm, c.dataset.month)
+          if (f) c.value = f
+          c.select()
+        })
+        c.addEventListener('blur', () => {
+          const w = admZellen(c.dataset.adm)[c.dataset.month]
+          c.value = w === undefined || w === '' ? '' : liqFmt(Number(w) || 0)
+        })
         c.addEventListener('keydown', e => admKeyNav(e, c, months))
       })
       // Beim ersten Zeichnen zum laufenden Monat scrollen
@@ -1245,19 +1277,43 @@
       ziel.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
 
+    // Gültige Formel einer Zelle (Ergebnis passt noch zum gespeicherten Wert) oder null
+    function admFormel(key, m) {
+      const f = ((overview.administrativ || {}).formeln || {})[key + '|' + m]
+      const w = admZellen(key)[m]
+      if (!f || w === undefined || w === '' || Math.abs(Number(w) - Number(f.v)) > 0.005) return null
+      return f.f
+    }
+
     function admZelleGeaendert(cell) {
       const key = cell.dataset.adm, m = cell.dataset.month
       if (!overview.administrativ) overview.administrativ = {}
       if (!overview.administrativ[key]) overview.administrativ[key] = {}
+      if (!overview.administrativ.formeln) overview.administrativ.formeln = {}
+      const formeln = overview.administrativ.formeln
       const roh = cell.value.trim()
-      if (!roh) delete overview.administrativ[key][m]
+      const istFormel = roh.startsWith('=')
+      const n = !roh ? null : (istFormel ? ieFormelWert(roh) : (ieHatRechenzeichen(roh) ? null : ieZahl(roh)))
+      // Unlesbare Formel oder Rechenzeichen ohne „=": nichts ändern
+      if (roh && n === null) {
+        const alt = admZellen(key)[m]
+        cell.value = document.activeElement === cell
+          ? (admFormel(key, m) || (alt === undefined ? '' : liqFmt(Number(alt) || 0)))
+          : (alt === undefined ? '' : liqFmt(Number(alt) || 0))
+        cell.classList.add('liq-fehler')
+        cell.title = istFormel ? 'Formel nicht lesbar – erlaubt sind Zahlen, + − * / und Klammern.'
+                               : 'Zum Rechnen bitte mit „=" beginnen, z. B. =320+45,50'
+        setTimeout(() => { cell.classList.remove('liq-fehler'); cell.title = '' }, 1800)
+        return
+      }
+      if (!roh) { delete overview.administrativ[key][m]; delete formeln[key + '|' + m] }
       else {
-        const n = ieRechnen(roh) ?? ieZahl(roh)
-        if (n === null) delete overview.administrativ[key][m]
-        else overview.administrativ[key][m] = key === 'ausgaben' ? -Math.abs(n) : n
+        overview.administrativ[key][m] = key === 'ausgaben' ? -Math.abs(n) : n
+        if (istFormel) formeln[key + '|' + m] = { f: roh, v: overview.administrativ[key][m] }
+        else delete formeln[key + '|' + m]
       }
       const w = overview.administrativ[key][m]
-      cell.value = w === undefined ? '' : liqFmt(w)
+      cell.value = w === undefined ? '' : (document.activeElement === cell && admFormel(key, m)) || liqFmt(w)
       cell.classList.toggle('neg', (w || 0) < 0)
       cell.classList.toggle('pos', (w || 0) > 0)
       scheduleSave('adm')
