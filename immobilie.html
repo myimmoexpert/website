@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Immobilie – Immo.Expert</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
@@ -42,6 +43,11 @@
     .prop-header { padding: 44px 60px 0; max-width: 980px; margin: 0 auto; width: 100%; }
     .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 0.85rem; margin-bottom: 28px; transition: color 0.2s; }
     .back-link:hover { color: var(--white); }
+    /* Bild der Immobilie über Name und Kategorie */
+    .prop-cover { height: 180px; margin: 0 0 24px; border-radius: 16px; background: var(--navy2) center/cover no-repeat;
+      border: 1px solid rgba(255,255,255,0.088); box-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+    .prop-cover[hidden] { display: none; }
+    @media (max-width: 700px) { .prop-cover { height: 130px; margin-bottom: 18px; border-radius: 12px; } }
     .prop-meta { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
     .prop-icon { font-size: 1.8rem; line-height: 1; }
     .prop-badge { background: rgba(211,172,95,0.12); color: var(--gold); border: 1px solid rgba(211,172,95,0.25); border-radius: 50px; padding: 4px 14px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -394,8 +400,11 @@
       background: var(--navy3); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px 12px;
       box-shadow: 0 16px 36px rgba(0,0,0,0.55); opacity: 0; visibility: hidden; transform: translateY(-5px);
       transition: opacity 0.15s, transform 0.15s; }
-    .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf,
+    /* Mit Maus beim Überfahren, ohne Maus (Handy) nur nach einem Tipp */
     .hat-auf.auf-offen > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    @media (hover: hover) {
+      .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    }
     @media (hover: none) { .hat-auf { cursor: pointer; } }
     .ie-auf-t { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
       color: var(--muted); margin-bottom: 6px; }
@@ -807,6 +816,7 @@
   </div>
 
   <div class="prop-header">
+    <div class="prop-cover" id="propCover" hidden></div>
     <div class="prop-top">
       <div class="prop-ident">
         <div class="prop-meta">
@@ -1295,6 +1305,7 @@
       document.getElementById('propBadge').textContent   = data.objektart || 'Immobilie'
       document.getElementById('propName').textContent    = data.bezeichnung || '–'
       document.getElementById('propAdresse').textContent = data.adresse || '–'
+      propCoverZeigen(data.bild)
 
       // Editierbare Tabellen
       initStammdaten(data)
@@ -4689,6 +4700,20 @@
       document.getElementById('setModal').classList.add('open')
     }
 
+    // ── Bild der Immobilie oben im Kopfbereich ──
+    async function propCoverZeigen(pfad) {
+      const el = document.getElementById('propCover')
+      if (!el) return
+      if (!pfad) { el.hidden = true; el.style.backgroundImage = ''; return }
+      const { data } = await sb.storage.from('dokumente').createSignedUrl(pfad, 3600)
+      if (data && data.signedUrl) {
+        el.style.backgroundImage = `url('${data.signedUrl}')`
+        el.hidden = false
+      } else {
+        el.hidden = true
+      }
+    }
+
     // ── Bild der Immobilie im Einstellungen-Dialog ──
     let setBildDatei = null
     let setBildLoeschen = false
@@ -4794,6 +4819,7 @@
       document.getElementById('propBadge').textContent   = patch.objektart || 'Immobilie'
       document.getElementById('propIcon').textContent    = OBJEKTART_ICONS[patch.objektart] || '🏗️'
       document.title = `${patch.bezeichnung || 'Immobilie'} – Immo.Expert`
+      if ('bild' in patch) propCoverZeigen(patch.bild)
       document.getElementById('setSub').textContent = patch.bezeichnung || 'Immobilie'
       updateKpis()
       setTimeout(() => { ind.textContent = ''; closeSettings() }, 700)

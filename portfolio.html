@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Immo.Portfolio – Immo.Expert</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="manifest" href="site.webmanifest" />
@@ -298,8 +299,11 @@
       background: var(--navy3); border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; padding: 10px 12px;
       box-shadow: 0 16px 36px rgba(0,0,0,0.55); opacity: 0; visibility: hidden; transform: translateY(-5px);
       transition: opacity 0.15s, transform 0.15s; }
-    .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf,
+    /* Mit Maus beim Überfahren, ohne Maus (Handy) nur nach einem Tipp */
     .hat-auf.auf-offen > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    @media (hover: hover) {
+      .hat-auf:hover > .ie-auf, .hat-auf:focus > .ie-auf, .hat-auf:focus-within > .ie-auf { opacity: 1; visibility: visible; transform: translateY(0); }
+    }
     @media (hover: none) { .hat-auf { cursor: pointer; } }
     .ie-auf-t { font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
       color: var(--muted); margin-bottom: 6px; }

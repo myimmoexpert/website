@@ -15,6 +15,10 @@ body.lt{margin:0;background:var(--lt-bg);color:var(--lt-text);
   padding:18px 24px;border-bottom:1px solid var(--lt-line);background:#0a0a0c}
 .lt-logo{font-size:19px;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--lt-text)}
 .lt-logo span{color:var(--lt-gold)}
+/* Logo-Zeichen links neben dem Schriftzug */
+.lt-logo{display:inline-flex;align-items:center}
+.lt-logo::before{content:'';display:inline-block;width:28px;height:28px;margin-right:10px;flex:0 0 28px;
+  background:url('favicon.svg') center/contain no-repeat}
 .lt-top a.lt-back{color:var(--lt-muted);text-decoration:none;font-size:14px}
 .lt-top a.lt-back:hover{color:var(--lt-gold)}
 .lt-wrap{max-width:820px;margin:0 auto;padding:48px 24px 80px}

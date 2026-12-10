@@ -171,6 +171,13 @@
     var bar = el('header', 'ie-topbar')
     bar.innerHTML =
       '<button class="ie-burger" id="ieBurger" aria-label="Menü">☰</button>' +
+      // Logo-Zeichen: im Immo.Portfolio klappt es das Menü ein und aus,
+      // auf allen anderen Seiten führt es zur Startseite.
+      (AREA === 'portfolio'
+        ? '<button type="button" class="ie-logo-mark" id="ieLogoMark" aria-label="Menü ein- und ausklappen" title="Menü ein- und ausklappen" aria-expanded="true">'
+        : '<a class="ie-logo-mark" href="' + P.index + '" aria-label="Zur Startseite" title="Zur Startseite">') +
+        '<img src="favicon.svg" alt="" width="30" height="30" />' +
+      (AREA === 'portfolio' ? '</button>' : '</a>') +
       '<a class="ie-logo" href="' + P.index + '">Immo<span>.Expert</span></a>' +
       '<div class="ie-spacer"></div>' +
       '<nav class="ie-topnav"><ul>' +
@@ -379,6 +386,46 @@
     if (b) { b.textContent = '✕'; b.setAttribute('aria-expanded', 'true') }
   }
 
+  /* Klick auf das Logo-Zeichen (nur Immo.Portfolio): Menü ein- und ausklappen.
+     Am großen Bildschirm verschwindet das Menü und der Inhalt nutzt die volle
+     Breite – der Zustand wird im Browser gemerkt. Am Handy öffnet und
+     schließt das Zeichen das Menü wie der Menüknopf. */
+  var LS_SB_ZU = 'ie_sb_zu'
+  function menueKlappen () {
+    var knopf = document.getElementById('ieLogoMark')
+    if (!knopf || knopf.tagName !== 'BUTTON') return
+    var mobil = function () { return window.innerWidth <= 1000 }
+    function anzeigen () {
+      var zu = mobil() ? !document.body.classList.contains('ie-sb-open') : document.body.classList.contains('ie-sb-zu')
+      knopf.setAttribute('aria-expanded', String(!zu))
+    }
+    try { if (localStorage.getItem(LS_SB_ZU) === '1') document.body.classList.add('ie-sb-zu') } catch (e) {}
+    anzeigen()
+    knopf.addEventListener('click', function () {
+      if (mobil()) {
+        if (document.body.classList.contains('ie-sb-open')) closeMobile(); else openMobile()
+      } else {
+        var zu = document.body.classList.toggle('ie-sb-zu')
+        try { localStorage.setItem(LS_SB_ZU, zu ? '1' : '0') } catch (e) {}
+        // Diagramme und Tabellen an die neue Breite anpassen
+        setTimeout(function () { window.dispatchEvent(new Event('resize')) }, 230)
+      }
+      anzeigen()
+    })
+    window.addEventListener('resize', anzeigen)
+  }
+
+  /* Aufstellungen unter Kacheln (.hat-auf): ohne Maus öffnen sie nur per
+     Tipp. Jede Berührung außerhalb der offenen Kachel – auch zum Scrollen –
+     schließt sie wieder. */
+  document.addEventListener('pointerdown', function (e) {
+    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) return
+    var ziel = e.target && e.target.closest ? e.target.closest('.hat-auf') : null
+    document.querySelectorAll('.hat-auf.auf-offen').forEach(function (el) {
+      if (el !== ziel) el.classList.remove('auf-offen')
+    })
+  }, true)
+
   /* Wischen vom linken Rand öffnet das Menü, Wischen nach links schließt es.
      Nur am Handy; waagerechte Bewegung muss deutlich überwiegen, damit
      normales Scrollen und das seitliche Wischen in Tabellen nichts auslöst. */
@@ -467,6 +514,7 @@
     })
 
     wischgeste()
+    menueKlappen()
 
     syncAuthLink()
 
