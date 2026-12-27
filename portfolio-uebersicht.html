@@ -287,7 +287,6 @@
     .bk-sel { background: var(--navy); border: 1px solid rgba(255,255,255,0.175); border-radius: 7px;
       color: var(--white); font-family: inherit; font-size: 0.8rem; padding: 6px 8px; max-width: 210px; }
     .bk-sel:disabled { opacity: 0.4; cursor: not-allowed; }
-    .bk-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .bk-btn-primary { background: var(--gold); color: #17130a; border: none; border-radius: 9px;
       padding: 10px 18px; font: 600 0.86rem/1 'Inter', sans-serif; cursor: pointer; }
     .bk-btn-primary:hover { background: var(--gold2); }
@@ -295,7 +294,6 @@
     .bk-btn { background: transparent; border: 1px solid rgba(255,255,255,0.188); border-radius: 9px;
       padding: 10px 16px; font: 500 0.84rem/1 'Inter', sans-serif; color: var(--muted); cursor: pointer; }
     .bk-btn:hover { color: var(--white); }
-    .bk-note { font-size: 0.76rem; color: var(--red); }
     .bk-btn:disabled { opacity: 0.45; cursor: default; }
     .bk-table .ta-r { text-align: right; }
 
@@ -314,25 +312,21 @@
     .bk-treffer > span { padding: 6px 12px; }
     .bk-gewaehlt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--white); font-size: 0.9rem; padding: 6px 0; }
 
-    #bkListe .bk-offenbox.liq-auf { margin-top: 14px; }
+    #bkListe .bk-box.liq-auf { margin: 14px 0 0; }
     .bk-zahl { margin-left: auto; min-width: 26px; text-align: center; padding: 4px 9px; border-radius: 50px; font-size: 0.78rem; font-weight: 600;
-      color: var(--gold); border: 1px solid rgba(211,172,95,0.4); background: rgba(211,172,95,0.08); }
-    .bk-offenbox .lp-name { color: var(--red); }
-    .bk-offenbox .bk-zahl:not(.null) { color: var(--red); border-color: rgba(239,107,107,0.4); background: rgba(239,107,107,0.08); }
-    .bk-zahl.null { color: var(--muted); border-color: rgba(255,255,255,0.188); background: none; }
-    .bk-offenbox .bk-table-wrap { margin-top: 0; }
-    .bk-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
-    .bk-titel { font-size: 0.95rem; font-weight: 700; margin-right: auto; }
-    .bk-kopf + div .bk-table-wrap { margin-top: 12px; }
-    .bk-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+      color: var(--muted); border: 1px solid rgba(255,255,255,0.188); }
+    .bk-box-offen .lp-name { color: var(--red); }
+    .bk-box-offen .bk-zahl:not(.null) { color: var(--red); border-color: rgba(239,107,107,0.4); background: rgba(239,107,107,0.08); }
+    .bk-box .bk-table-wrap { margin-top: 0; }
+    .bk-filter { display: flex; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
     .bk-filter .bk-sel { width: 190px; max-width: none; }
     .bk-filter .bk-teil { padding: 0; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 2px; }
     .bk-weitere { margin-top: 12px; }
     .bk-rolle { max-height: min(560px, 70vh); overflow-y: auto; overscroll-behavior: contain; }
     .bk-rolle thead th { position: sticky; top: 0; z-index: 2; }
-    .bk-buch { table-layout: fixed; min-width: 860px; }
-    .bk-buch th:nth-child(1) { width: 104px; } .bk-buch th:nth-child(3) { width: 126px; }
-    .bk-buch th:nth-child(4) { width: 200px; } .bk-buch th:nth-child(5) { width: 236px; } .bk-buch th:nth-child(6) { width: 82px; }
+    .bk-buch { table-layout: fixed; min-width: 940px; }
+    .bk-buch th:nth-child(1) { width: 104px; } .bk-buch th:nth-child(3) { width: 122px; } .bk-buch th:nth-child(4) { width: 178px; }
+    .bk-buch th:nth-child(5) { width: 196px; } .bk-buch th:nth-child(6) { width: 134px; } .bk-buch th:nth-child(7) { width: 78px; }
     .bk-buch .bk-text { max-width: none; }
     .bk-buch .bk-sel { width: 100%; max-width: none; }
     .bk-wer, .bk-zweck { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -340,16 +334,11 @@
     .bk-teil { display: block; background: none; border: 0; padding: 5px 2px 0; text-align: left; color: var(--muted);
       font: 400 0.72rem/1.4 'Inter', sans-serif; cursor: pointer; }
     .bk-teil:hover { color: var(--white); }
-    .bk-split { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; margin-top: 6px; padding: 6px 9px; text-align: left;
-      background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; color: var(--muted);
-      font: 400 0.72rem/1.45 'Inter', sans-serif; cursor: pointer; }
-    .bk-split i { font-style: normal; color: var(--white); } .bk-split span { white-space: nowrap; }
-    .bk-split b { margin-left: auto; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
-    .bk-split:hover { border-color: rgba(211,172,95,0.5); } .bk-split:hover b { color: var(--gold); }
-    .bk-split.offen { border-color: rgba(211,172,95,0.5); } .bk-split.offen b { color: var(--gold); }
-    .bk-auft { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 13px 15px; margin: 4px 0 2px; }
-    .bk-auft-t { font-size: 0.86rem; font-weight: 600; margin-bottom: 11px; }
-    .bk-rest { font-size: 0.76rem; color: var(--muted); } .bk-rest.ok { color: var(--green); } .bk-rest.err { color: var(--red); }
+    .bk-split { width: 100%; padding: 8px 8px; background: transparent; border: 1px solid rgba(255,255,255,0.175); border-radius: 7px; color: var(--muted);
+      font: 500 0.78rem/1 'Inter', sans-serif; white-space: nowrap; cursor: pointer; }
+    .bk-split i { font-style: normal; font-weight: 700; color: var(--green); }
+    .bk-split:hover { color: var(--white); border-color: rgba(255,255,255,0.35); }
+    .bk-split.offen { color: var(--gold); border-color: rgba(211,172,95,0.55); } .bk-split.offen:hover { background: rgba(211,172,95,0.1); }
     .bk-akt { white-space: nowrap; text-align: right; }
     .bk-haken { display: inline-block; width: 28px; text-align: center; color: var(--green); font-weight: 700; }
     .bk-mehr { width: 28px; height: 28px; border-radius: 7px; background: transparent; cursor: pointer; font: 600 0.82rem/1 'Inter', sans-serif; }
@@ -358,11 +347,7 @@
     .bk-table tr.bk-det td { border-top: 0; padding: 2px 14px 16px; white-space: normal; }
     .bk-voll { margin: 0 0 12px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
     .bk-felder { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
-    .bk-fuss { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .bk-fuss:empty { display: none; }
-    .bk-fuss .bk-teil { margin-left: auto; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
-    .bk-auf .bk-split, .bk-auf .bk-kat .bk-teil { display: none; }
     .bk-felder label { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--muted); width: 158px; }
-    .bk-betrag { text-align: right; }
 
     /* ── Monatswechsel ── */
     .mw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
@@ -483,9 +468,9 @@
       .bk-buch .bk-amount { grid-column: 2 / -1; grid-row: 2; }
       .bk-buch .bk-immo { grid-column: 1; grid-row: 3; } .bk-buch .bk-kat { grid-column: 2; grid-row: 3; }
       .bk-buch .bk-akt { grid-column: 3; grid-row: 3; }
+      .bk-buch .bk-spl { grid-column: 1 / 3; grid-row: 4; } .bk-buch .bk-spl:empty { display: none; }
       .bk-buch .bk-haken:empty { display: none; }
       .bk-buch tr.bk-det, .bk-buch tr.bk-det td { display: block; }
-      .bk-felder label { width: calc(50% - 6px); } .bk-felder .bk-btn-primary { flex: 1; min-height: 36px; }
       .bk-filter { width: 100%; } .bk-filter .bk-sel { width: calc(50% - 5px); }
       .bk-konto > div { width: 100%; }
       .mw-value { font-size: 1.35rem; }
@@ -662,7 +647,7 @@
         </div>
         <div class="kpi-row" id="bsSumme"></div>
         <details class="liq-auf lp-prop bs-auf">
-          <summary><span class="liq-auf-chev">▾</span><span class="liq-auf-titel"><span class="lp-name">Buchungen je Immobilie</span></span></summary>
+          <summary><span class="liq-auf-chev">▾</span><span class="liq-auf-titel"><span class="lp-name">Buchungsstatus je Immobilie</span></span></summary>
           <div class="lp-frame-wrap bs-wrap" id="bsTabelle"></div>
         </details>
       </div>
@@ -674,8 +659,7 @@
           <summary>
             <span class="liq-auf-chev">▾</span>
             <span class="liq-auf-titel"><span class="lp-ico">📊</span>
-              <span class="lp-name">Gesamtportfolio</span>
-              <span class="lp-adr" id="liqGesamtAnzahl"></span></span>
+              <span class="lp-name">Gesamtportfolio</span></span>
             <span class="lp-cf" id="liqGesamtCf"></span>
           </summary>
           <div class="lp-frame-wrap">
@@ -692,8 +676,7 @@
           <summary>
             <span class="liq-auf-chev">▾</span>
             <span class="liq-auf-titel"><span class="lp-ico">🗂️</span>
-              <span class="lp-name">Administrativ</span>
-              <span class="lp-adr">Zahlungen ohne Bezug zu einer einzelnen Immobilie</span></span>
+              <span class="lp-name">Administrativ</span></span>
             <span class="lp-cf" id="admSumme"></span>
           </summary>
           <div class="lp-frame-wrap">
@@ -2050,11 +2033,6 @@
     // Die Tabelle ist die der Immobilienseite (immobilie.html?embed=liquiditaet),
     // eingebettet – damit gibt es die Bearbeitungslogik nur einmal.
     let liqPropsGebaut = false
-    // „Immobilie Musterweg 1" – ohne das Wort zu doppeln
-    function liqPropTitel(p) {
-      const n = String(p.bezeichnung || '').trim()
-      return /^immobilie\b/i.test(n) ? n : ('Immobilie ' + n).trim()
-    }
     function renderLiqProps() {
       const host = document.getElementById('liqProps')
       if (!host) return
@@ -2073,7 +2051,7 @@
           <summary>
             <span class="liq-auf-chev">▾</span>
             <span class="liq-auf-titel"><span class="lp-ico">${OBJEKTART_ICONS[p.objektart] || '🏗️'}</span>
-              <span class="lp-name">${esc(liqPropTitel(p))}</span></span>
+              <span class="lp-name">${esc(p.bezeichnung || 'Immobilie')}</span></span>
             <span class="lp-cf"></span>
           </summary>
           <div class="lp-frame-wrap"></div>`
@@ -2116,8 +2094,6 @@
         const summe = properties.reduce((x, p) => x + liqStats(p).cf, 0)
         gCf.innerHTML = 'Cashflow ' + cfMonat + '<b class="' + (summe < -0.004 ? 'neg' : 'pos') + '">' + formatEur(summe) + '</b>'
       }
-      const gAnz = document.getElementById('liqGesamtAnzahl')
-      if (gAnz) gAnz.textContent = properties.length === 1 ? '1 Immobilie' : properties.length + ' Immobilien'
       document.querySelectorAll('#liqProps .lp-prop').forEach(det => {
         const p = properties.find(x => x.id === det.dataset.id)
         const el = det.querySelector('.lp-cf')

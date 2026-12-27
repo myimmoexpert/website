@@ -69,7 +69,15 @@
     if (z === 'nkm' || z === 'nk') return 'miete'
     return z.replace(/^(zins|tilgung)(\d?)$/, 'bankrate$2')
   }
-  function zugeordnet (b) { return !b.ignoriert && b.immobilie_id && b.kategorie && b.monat }
+  // Miete, Darlehen und Hausgeld gelten erst mit vollständiger Aufteilung als gebucht
+  var TEILE = { miete: ['nkm', 'nk'], bankrate: ['zins', 'tilgung'], hausgeld: ['umlegbar', 'nicht', 'ruecklage'] }
+  function aufgeteilt (b) {
+    var t = TEILE[String(b.kategorie || '').replace(/\d$/, '')], a = b.aufteilung
+    if (!t) return true
+    if (!a || a.pruefen) return false
+    return Math.abs(t.reduce(function (s, k) { return s + (Number(a[k]) || 0) }, 0) - Math.abs(b.betrag)) < 0.006
+  }
+  function zugeordnet (b) { return !!(!b.ignoriert && b.immobilie_id && b.kategorie && b.monat && aufgeteilt(b)) }
 
   /* Tabelle einer Immobilie aufbauen: Buchungen summieren, dann die von Hand
      gesetzten Werte darüberlegen. p liefert Kennung und Übernahmestichtag. */
@@ -189,7 +197,7 @@
   }
 
   // ── Fenster mit den Buchungen ─────────────────────────────────
-  var fenster = null, abschluss = null
+  var fenster = null, abschluss = null, bleibt = false
   function zu () {
     if (!fenster) return
     fenster.remove(); fenster = null; abschluss = null
@@ -200,7 +208,46 @@
   // Klick daneben: eine geänderte Eingabe wird übernommen, sonst nur geschlossen
   function aussen (e) { if (fenster && !fenster.contains(e.target)) { if (abschluss) abschluss(true); else zu() } }
   function taste (e) { if (e.key === 'Escape') { e.stopPropagation(); zu() } }
-  function rollen (e) { if (fenster && !fenster.contains(document.activeElement) && e.target !== fenster && !fenster.contains(e.target)) zu() }
+  function rollen (e) { if (fenster && !bleibt && !fenster.contains(document.activeElement) && e.target !== fenster && !fenster.contains(e.target)) zu() }
+
+  // Fenster an seinen Anker setzen und Schließen verdrahten
+  function platzieren (anker) {
+    var a = anker.getBoundingClientRect(), f = fenster.getBoundingClientRect()
+    var x = Math.min(Math.max(8, a.right - f.width), window.innerWidth - f.width - 8)
+    // Eingebettet zählt der Ausschnitt, der im Hauptfenster gerade zu sehen ist
+    var oben = 8, unten = window.innerHeight - 8
+    try {
+      var r = window.frameElement && window.frameElement.getBoundingClientRect()
+      if (r) { oben = Math.max(oben, 72 - r.top); unten = Math.min(unten, window.parent.innerHeight - r.top - 8) }
+    } catch (e) {}
+    var y = a.bottom + 6
+    if (y + f.height > unten) y = a.top - f.height - 6
+    if (y < oben) y = Math.max(oben, unten - f.height)
+    y = Math.max(8, Math.min(y, window.innerHeight - f.height - 8))
+    fenster.style.left = Math.max(8, x) + 'px'
+    fenster.style.top = y + 'px'
+    fenster.querySelector('[data-zu]').addEventListener('click', zu)
+    setTimeout(function () {
+      document.addEventListener('pointerdown', aussen, true)
+      document.addEventListener('keydown', taste, true)
+      document.addEventListener('scroll', rollen, true)
+    }, 0)
+  }
+
+  /* Kleines Fenster mit eigenem Inhalt (für die Aufteilung einer Buchung).
+     beimVerlassen wird bei einem Klick daneben aufgerufen. */
+  function oeffnen (anker, html, beimVerlassen) {
+    zu()
+    bleibt = true
+    fenster = document.createElement('div')
+    fenster.className = 'lb-fenster'
+    fenster.setAttribute('role', 'dialog')
+    fenster.innerHTML = html
+    document.body.appendChild(fenster)
+    abschluss = beimVerlassen || null
+    platzieren(anker)
+    return fenster
+  }
 
   /* o: { titel, zeilen, monat,
           ids:       Kennungen der Immobilien (bzw. „administrativ"), die einfließen,
@@ -211,6 +258,7 @@
           speichern: function (werte) → Promise; ohne sie ist nichts änderbar } */
   function zeigen (anker, o) {
     zu()
+    bleibt = false
     var zeilen = [], hand = [], summe = 0
     o.ids.forEach(function (id) {
       var adm = String(id) === 'administrativ', man = o.manuell(id) || {}, bl = []
@@ -308,31 +356,12 @@
       eingaben.forEach(function (e) { e.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); abschluss(false) } }) })
     }
 
-    var a = anker.getBoundingClientRect(), f = fenster.getBoundingClientRect()
-    var x = Math.min(Math.max(8, a.right - f.width), window.innerWidth - f.width - 8)
-    // Eingebettet zählt der Ausschnitt, der im Hauptfenster gerade zu sehen ist
-    var oben = 8, unten = window.innerHeight - 8
-    try {
-      var r = window.frameElement && window.frameElement.getBoundingClientRect()
-      if (r) { oben = Math.max(oben, 72 - r.top); unten = Math.min(unten, window.parent.innerHeight - r.top - 8) }
-    } catch (e) {}
-    var y = a.bottom + 6
-    if (y + f.height > unten) y = a.top - f.height - 6
-    if (y < oben) y = Math.max(oben, unten - f.height)
-    y = Math.max(8, Math.min(y, window.innerHeight - f.height - 8))
-    fenster.style.left = Math.max(8, x) + 'px'
-    fenster.style.top = y + 'px'
-    fenster.querySelector('[data-zu]').addEventListener('click', zu)
+    platzieren(anker)
     fenster.querySelectorAll('[data-auf]').forEach(function (k) { k.addEventListener('click', function () { zu(); o.aufteilen(k.dataset.auf) }) })
     // Leere Zelle mit Maus: gleich lostippen
     if (felder.length && !zeilen.length && window.matchMedia('(hover: hover)').matches) {
       var erstes = fenster.querySelector('input'); erstes.focus({ preventScroll: true }); erstes.select()
     }
-    setTimeout(function () {
-      document.addEventListener('pointerdown', aussen, true)
-      document.addEventListener('keydown', taste, true)
-      document.addEventListener('scroll', rollen, true)
-    }, 0)
   }
 
   var css = document.createElement('style')
@@ -351,7 +380,8 @@
     '.lb-ein label span{min-width:0;overflow-wrap:anywhere}.lb-ein input{flex:none;width:110px;box-sizing:border-box;background:#0f0f11;border:1px solid rgba(255,255,255,0.175);border-radius:7px;color:#f1eee7;' +
       'font:400 16px/1.2 Inter,sans-serif;text-align:right;padding:7px 9px}@media(hover:hover){.lb-ein input{font-size:0.82rem}}' +
     '.lb-ein input:focus{outline:none;border-color:#d3ac5f}' +
-    '.lb-fuss{display:flex;align-items:center;justify-content:flex-end;gap:12px}.lb-fehler{margin-right:auto;color:#ef6b6b;font-size:0.74rem}' +
+    '.lb-fuss{display:flex;align-items:center;justify-content:flex-end;gap:12px}.lb-fehler{margin-right:auto;color:#ef6b6b;font-size:0.74rem}.lb-fehler.ok{color:#5cc98a}.lb-fehler.leer{color:#9b968c}' +
+    '.lb-ok:disabled{opacity:0.4;cursor:default}' +
     '.lb-ok{background:#d3ac5f;color:#17130a;border:0;border-radius:8px;padding:8px 14px;font:600 0.8rem/1 Inter,sans-serif;cursor:pointer}' +
     '.lb-link{background:none;border:0;color:#9b968c;font:400 0.76rem/1 Inter,sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:0}' +
     '.lb-link:hover{color:#f1eee7}.lb-z .lb-link{margin-top:6px}' +
@@ -361,6 +391,6 @@
   window.IELiqBuchungen = {
     laden: laden, setzen: function (l) { buchungen = l; geladen = true }, bereit: function () { return geladen },
     aufbauen: aufbauen, aufbauenAdm: aufbauenAdm, eintragen: eintragen, blaetter: blaetter, zeigen: zeigen, zu: zu,
-    sichtbar: sichtbar, gebuchteMonate: gebuchteMonate, anteil: anteil,
+    sichtbar: sichtbar, gebuchteMonate: gebuchteMonate, anteil: anteil, zugeordnet: zugeordnet, aufgeteilt: aufgeteilt, oeffnen: oeffnen,
   }
 })()
