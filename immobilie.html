@@ -164,16 +164,16 @@
     /* Höhere Spezifität als `.liq-table td { padding: 0 }` – sonst klebt die
        Beschriftung am linken Rand der Zelle. */
     .liq-table td.liq-label, .liq-table th.liq-label { padding: 9px 20px 9px 22px; }
+    .liq-table .liq-row-sub td.liq-label { padding-left: 34px; }
+    @media (max-width: 700px) { .liq-table .liq-row-sub td.liq-label { padding-left: 18px; } }
     .liq-table thead th.liq-label { text-align: center; padding-left: 12px; padding-right: 12px; }
-    .liq-toggle {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 17px; height: 17px; margin-right: 9px; vertical-align: -3px;
-      border: 1px solid rgba(255,255,255,0.225); border-radius: 5px;
-      background: var(--navy); color: var(--muted);
-      font: 600 0.82rem/1 'Inter', sans-serif; cursor: pointer; padding: 0;
-      transition: border-color .15s, color .15s, background .15s;
-    }
-    .liq-toggle:hover { border-color: var(--gold); color: var(--gold); background: rgba(211,172,95,0.08); }
+    /* Aufklappen: die Beschriftung selbst ist der Knopf, dahinter ein feiner Pfeil */
+    .liq-toggle { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .liq-toggle::after { content: ''; flex: none; width: 5px; height: 5px; margin-top: -1px; opacity: 0.45;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s, opacity .15s; }
+    .liq-toggle[aria-expanded="true"]::after { transform: rotate(45deg); margin-top: -4px; }
+    .liq-toggle:hover::after, .liq-toggle:focus-visible::after { opacity: 1; }
     /* Abgleich mit den Kontoumsätzen */
     .liq-table td.liq-ok { background: #16241c; }
     .liq-table td.liq-ok.liq-now { background: #16241c; }
@@ -982,7 +982,6 @@
     <div class="tab-content" style="max-width:1400px;">
 
       <div class="liq-controls">
-        <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Alle Werte in € · Rechnen mit „=", z. B. =320+45,50 – die Formel bleibt erhalten und erscheint beim Klick in die Zelle · Miete und Darlehen sind Summen ihrer Teilzeilen · Doppelklick = Notiz</span></span>
         <button class="liq-btn" onclick="liqOpenImport()">⤒ Tilgungsplan importieren</button>
         <button class="liq-btn" id="liqD2Btn" onclick="liqDarlehenHinzufuegen()">+ Weiteres Darlehen</button>
         <button class="liq-btn" id="liqD2Weg" onclick="liqDarlehenEntfernen()" hidden>− Darlehen entfernen</button>
@@ -1845,6 +1844,13 @@
     // ════════════════════════════════════════
     // Zeilen wie in der Excel-Vorlage.
     // type 'input' = manuelle Eingabe, type 'calc' = berechnet (überschreibbar).
+    // Aufteilung des Hausgeldes: kommt aus den zugeordneten Bankbuchungen
+    // (liqData.hausgeldTeile) und wird nur angezeigt, nicht mitgerechnet.
+    function liqHgTeile(n) {
+      const h = n === 1 ? 'hausgeld' : 'hausgeld' + n
+      return [['umlegbar', 'Umlegbar'], ['nicht', 'Nicht umlegbar'], ['ruecklage', 'Erhaltungsrücklage']]
+        .map(([k, label]) => ({ key: h + '_' + k, label, type: 'info', sub: true, group: h, hn: n === 1 ? undefined : n, hg: h, teil: k }))
+    }
     const LIQ_ROWS = [
       // Einmaliges rund um den Kauf – standardmäßig eingeklappt
       { key: '_ekKauf',      label: 'Eigenkapital & Bank', type: 'header', toggle: 'ekkauf' },
@@ -1858,7 +1864,8 @@
       { key: 'nkm',          label: 'Nettokaltmiete',            type: 'input', sub: true, group: 'miete' },
       { key: 'nk',           label: 'Nebenkostenvorauszahlungen', type: 'input', sub: true, group: 'miete' },
       { key: 'weitereMiete', label: 'Weitere Mieteinnahmen', type: 'input' },
-      { key: 'hausgeld',     label: 'Hausgeld',          type: 'input' },
+      { key: 'hausgeld',     label: 'Hausgeld',          type: 'input', toggle: 'hausgeld' },
+      ...liqHgTeile(1),
       // Weitere Hausgeldzahlungen (2 bis 5) werden unten eingefügt
       { key: '_hausgeld',    type: 'platzhalter' },
       { key: 'bankrate',     label: 'Darlehen',          type: 'calc',  toggle: 'bankrate' },
@@ -1869,9 +1876,10 @@
       { key: 'cf',           label: 'CF Wohnung',        type: 'calc',  strong: true, sep: true },
 
       // Unregelmäßiges, das erst nach dem laufenden Cashflow wirkt
-      { key: 'grundsteuer',           label: 'Grundsteuer',           type: 'input', gap: true },
-      { key: 'weitereAusgaben',       label: 'Weitere Ausgaben',      type: 'input' },
-      { key: 'nebenkostenabrechnung', label: 'Nebenkostenabrechnung', type: 'input' },
+      { key: '_weitere',              label: 'Weitere Posten',        type: 'calc',  gap: true, toggle: 'weitere' },
+      { key: 'grundsteuer',           label: 'Grundsteuer',           type: 'input', sub: true, group: 'weitere' },
+      { key: 'weitereAusgaben',       label: 'Weitere Ausgaben',      type: 'input', sub: true, group: 'weitere' },
+      { key: 'nebenkostenabrechnung', label: 'Nebenkostenabrechnung', type: 'input', sub: true, group: 'weitere' },
 
       { key: 'guthaben',     label: 'Guthaben',          type: 'calc',  total: true, sep: true, gap: true },
     ]
@@ -1896,7 +1904,7 @@
       const i = LIQ_ROWS.findIndex(r => r.key === '_hausgeld')
       const extra = []
       for (let n = 2; n <= HMAX; n++) {
-        extra.push({ key: dK('hausgeld', n), label: 'Hausgeld ' + n, type: 'input', hn: n })
+        extra.push({ key: dK('hausgeld', n), label: 'Hausgeld ' + n, type: 'input', hn: n, toggle: dK('hausgeld', n) }, ...liqHgTeile(n))
       }
       LIQ_ROWS.splice(i, 1, ...extra)
     })()
@@ -1914,21 +1922,26 @@
     const LIQ_SUMMEN = {
       miete:     { label: 'Miete',      teile: ['nkm', 'nk'] },
       bankrate:  { label: 'Darlehen',   teile: ['zins', 'tilgung'] },
+      _weitere:  { label: 'Weitere Posten', teile: ['grundsteuer', 'weitereAusgaben', 'nebenkostenabrechnung'] },
     }
     for (let n = 2; n <= DMAX; n++) {
       LIQ_SUMMEN[dK('bankrate', n)] = { label: 'Darlehen ' + n, teile: [dK('zins', n), dK('tilgung', n)] }
     }
 
-    // Aufgeklappte Detailgruppen (Miete, Bankrate) – Einstellung bleibt im Browser
+    // Detailgruppen (Eigenkapital, Miete, Hausgeld, Darlehen) sind anfangs
+    // eingeklappt. Gemerkt wird nur, bis die Seite neu geladen wird: so bleiben
+    // sie offen, wenn die eingebettete Tabelle nach einer Bankbuchung neu lädt.
+    const LIQ_AUF_KEY = 'ie_liq_auf_' + ((window.IE_PAGE && window.IE_PAGE.propId) || '')
     let liqOpenGroups = (() => {
-      try { return new Set(JSON.parse(localStorage.getItem('ie_liq_groups') || '[]')) }
+      if (!(window.IE_PAGE && window.IE_PAGE.embed)) return new Set()
+      try { return new Set(JSON.parse(sessionStorage.getItem(LIQ_AUF_KEY) || '[]')) }
       catch (e) { return new Set() }
     })()
 
     function liqToggleGroup(name) {
       if (liqOpenGroups.has(name)) liqOpenGroups.delete(name)
       else liqOpenGroups.add(name)
-      try { localStorage.setItem('ie_liq_groups', JSON.stringify([...liqOpenGroups])) } catch (e) {}
+      try { sessionStorage.setItem(LIQ_AUF_KEY, JSON.stringify([...liqOpenGroups])) } catch (e) {}
       liqRender()
     }
 
@@ -1990,7 +2003,7 @@
       liqData.darlehen = neu
       liqData.darlehen2 = neu >= 2            // Altfeld mitführen
       liqOpenGroups.add(dK('bankrate', neu))
-      try { localStorage.setItem('ie_liq_groups', JSON.stringify([...liqOpenGroups])) } catch (e) {}
+      try { sessionStorage.setItem(LIQ_AUF_KEY, JSON.stringify([...liqOpenGroups])) } catch (e) {}
       liqRender()
       scheduleSave('l')
       liqD2BtnText()
@@ -2314,11 +2327,19 @@
       LIQ_ROWS.forEach(r => { out[r.key] = {} })
       let guthaben = 0
       months.forEach(m => {
-        LIQ_ROWS.forEach(r => { if (r.type === 'input') out[r.key][m] = inp(r.key, m) })
+        LIQ_ROWS.forEach(r => {
+          if (r.type === 'input') out[r.key][m] = inp(r.key, m)
+          // Nur solange die Aufteilung zum Betrag der Zeile passt
+          if (r.type === 'info') {
+            const t = (liqData.hausgeldTeile || {})[r.hg + '|' + m]
+            if (t && Math.abs(t.umlegbar + t.nicht + t.ruecklage - inp(r.hg, m)) < 0.01) out[r.key][m] = t[r.teil]
+          }
+        })
         // Summenzeilen – nicht überschreibbar
         const miete    = out.nkm[m] + out.nk[m]                                              // Miete = NKM + NK
         const bankrate = out.zins[m] + out.tilgung[m]                                        // Darlehen = Zins + Tilgung
         out.miete[m] = miete; out.bankrate[m] = bankrate
+        out._weitere[m] = out.grundsteuer[m] + out.weitereAusgaben[m] + out.nebenkostenabrechnung[m]
         // Weitere Darlehen
         let bankAlle = bankrate
         for (let n = 2; n <= DMAX; n++) {
@@ -2467,16 +2488,15 @@
           const cls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
           if (r.type === 'header') return `<td class="${cls}"></td>`
           // Summenzeilen (Miete, Darlehen) sind nicht überschreibbar
-          const fest = LIQ_SUMMEN[r.key] ? ' readonly' : ''
+          const fest = LIQ_SUMMEN[r.key] || r.type === 'info' ? ' readonly' : ''
           return `<td class="${cls}">
-            <input class="liq-cell" data-row="${r.key}" data-month="${m}" placeholder="0"${fest} />
+            <input class="liq-cell" data-row="${r.key}" data-month="${m}" placeholder="${r.type === 'info' ? '' : '0'}"${fest} />
           </td>`
         }).join('')
         const open = r.toggle && liqOpenGroups.has(r.toggle)
         const label = r.toggle
           ? `<button class="liq-toggle" onclick="liqToggleGroup('${r.toggle}')"
-                     title="${open ? 'Details ausblenden' : 'Details einblenden'}"
-                     aria-expanded="${open}">${open ? '−' : '+'}</button><span>${r.label}</span>`
+                     aria-expanded="${open}">${r.label}</button>`
           : r.label
         // Vor „Miete“ eine Leerzeile: darüber Einmaliges, darunter Wiederkehrendes
         return (r.gap ? spacer : '') +
@@ -2568,7 +2588,7 @@
         })
         zeilen.push(kopf)
 
-        LIQ_ROWS.filter(r => !r.d2 || liqData.darlehen2).forEach(r => {
+        LIQ_ROWS.filter(r => (!r.d2 || liqData.darlehen2) && (r.type !== 'info' || (r.hn || 1) <= liqHausgeldAnzahl())).forEach(r => {
           const fett = r.type === 'header' || r.strong || r.total || r.type === 'calc'
           const zeile = [{ t: (r.sub ? '   ' : '') + r.label, s: fett ? 1 : 0 }]
           if (r.type !== 'header') {
@@ -2810,6 +2830,7 @@
       e.preventDefault()
       liqZellMenueZu()
       const { row, month } = cell.dataset
+      if ((LIQ_ROWS.find(r => r.key === row) || {}).type === 'info') return
       const marke = liqMarke(row, month)
       const hatNotiz = !!(liqData.notes?.[row]?.[month])
       const menue = document.createElement('div')
@@ -2979,6 +3000,10 @@
           if (def.type === 'input') {
             cell.value = liqData.cells[row]?.[month] !== undefined && liqData.cells[row][month] !== ''
               ? liqFmt(Number(liqData.cells[row][month]) || 0) : ''
+          } else if (def.type === 'info') {
+            cell.value = out[row][month] === undefined ? '' : liqFmt(val)
+          } else if (row === '_weitere' && Math.abs(val) < 0.005) {
+            cell.value = ''            // meist leer – wie die Zeilen darunter
           } else {
             cell.value = liqFmt(val)
           }
@@ -3067,7 +3092,7 @@
     function liqRollupGroups(rec) {
       if (!rec) return
       const { out } = liqCompute()
-      LIQ_ROWS.filter(r => r.toggle && r.type !== 'header').forEach(parent => {
+      LIQ_ROWS.filter(r => r.toggle && r.type === 'calc').forEach(parent => {
         const kinder = LIQ_ROWS.filter(r => r.group === parent.toggle)
         if (!kinder.length) return
         const zu = !liqOpenGroups.has(parent.toggle)

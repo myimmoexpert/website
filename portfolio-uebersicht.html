@@ -267,13 +267,7 @@
       .notes-area { min-height: 320px; padding: 16px; }
     }
 
-    /* ── Kontoauszug-Import ── */
-    .bk-drop { border: 2px dashed rgba(211,172,95,0.35); border-radius: var(--radius); padding: 34px 20px;
-      text-align: center; cursor: pointer; transition: background .2s, border-color .2s; background: var(--navy2); }
-    .bk-drop.over, .bk-drop:hover { background: rgba(211,172,95,0.06); border-color: var(--gold); }
-    .bk-drop-icon { font-size: 1.7rem; margin-bottom: 8px; }
-    .bk-drop-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
-    .bk-drop-sub { font-size: 0.8rem; color: var(--muted); }
+    /* ── Bankkonto ── */
     .bk-status { margin-top: 12px; font-size: 0.85rem; color: var(--muted); min-height: 20px; }
     .bk-status.ok  { color: var(--green); }
     .bk-status.err { color: var(--red); }
@@ -284,7 +278,6 @@
     .bk-table th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted);
       font-weight: 600; background: #26262b; padding: 10px 12px; text-align: left; white-space: nowrap; }
     .bk-table td { padding: 8px 12px; border-top: 1px solid rgba(255,255,255,0.075); vertical-align: middle; }
-    .bk-table tr.bk-open td { background: rgba(239,107,107,0.05); }
     .bk-table tr.bk-skip { opacity: 0.4; }
     .bk-date { white-space: nowrap; color: var(--muted); }
     .bk-amount { white-space: nowrap; text-align: right; font-weight: 600; }
@@ -294,9 +287,6 @@
     .bk-sel { background: var(--navy); border: 1px solid rgba(255,255,255,0.175); border-radius: 7px;
       color: var(--white); font-family: inherit; font-size: 0.8rem; padding: 6px 8px; max-width: 210px; }
     .bk-sel:disabled { opacity: 0.4; cursor: not-allowed; }
-    .bk-merk { font-size: 0.66rem; color: var(--gold); border: 1px solid rgba(211,172,95,0.4);
-      border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
-    .bk-skipcol { text-align: center; }
     .bk-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .bk-btn-primary { background: var(--gold); color: #17130a; border: none; border-radius: 9px;
       padding: 10px 18px; font: 600 0.86rem/1 'Inter', sans-serif; cursor: pointer; }
@@ -305,7 +295,58 @@
     .bk-btn { background: transparent; border: 1px solid rgba(255,255,255,0.188); border-radius: 9px;
       padding: 10px 16px; font: 500 0.84rem/1 'Inter', sans-serif; color: var(--muted); cursor: pointer; }
     .bk-btn:hover { color: var(--white); }
-    .bk-note { font-size: 0.76rem; color: var(--muted); }
+    .bk-note { font-size: 0.76rem; color: var(--red); }
+    .bk-btn:disabled { opacity: 0.45; cursor: default; }
+    .bk-table .ta-r { text-align: right; }
+
+    .bk-konto { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+      background: var(--navy2); border: 1px solid rgba(255,255,255,0.112); border-radius: var(--radius); padding: 13px 16px; }
+    .bk-konto > div { margin-right: auto; display: flex; flex-direction: column; gap: 3px; font-size: 0.9rem; }
+    .bk-konto > div span, .bk-konto-st { font-size: 0.78rem; color: var(--muted); }
+    .bk-konto-st.warn { color: var(--red); }
+    .bk-weg { padding: 10px 12px; }
+    .bk-wahl { margin-top: 12px; max-width: 520px; }
+    .bk-sel.bk-suche { width: 100%; max-width: none; font-size: 0.9rem; padding: 10px 12px; }
+    .bk-treffer { margin-top: 8px; font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+    .bk-treffer > button { text-align: left; background: transparent; border: 0; border-radius: 7px; color: var(--white);
+      font: 500 0.86rem/1.3 'Inter', sans-serif; padding: 9px 12px; cursor: pointer; }
+    .bk-treffer > button:hover, .bk-treffer > button:focus-visible { background: rgba(211,172,95,0.1); color: var(--gold); }
+    .bk-treffer > span { padding: 6px 12px; }
+    .bk-gewaehlt { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--white); font-size: 0.9rem; padding: 6px 0; }
+
+    #bkListe .bk-offenbox.liq-auf { margin-top: 14px; }
+    .bk-zahl { margin-left: auto; min-width: 26px; text-align: center; padding: 4px 9px; border-radius: 50px; font-size: 0.78rem; font-weight: 600;
+      color: var(--gold); border: 1px solid rgba(211,172,95,0.4); background: rgba(211,172,95,0.08); }
+    .bk-zahl.null { color: var(--muted); border-color: rgba(255,255,255,0.188); background: none; }
+    .bk-offenbox .bk-table-wrap { margin-top: 0; }
+    .bk-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .bk-titel { font-size: 0.95rem; font-weight: 700; margin-right: auto; }
+    .bk-kopf + div .bk-table-wrap { margin-top: 12px; }
+    .bk-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+    .bk-filter .bk-sel { width: 190px; max-width: none; }
+    .bk-filter .bk-teil { padding: 0; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 2px; }
+    .bk-weitere { margin-top: 12px; }
+    .bk-buch { table-layout: fixed; min-width: 860px; }
+    .bk-buch th:nth-child(1) { width: 104px; } .bk-buch th:nth-child(3) { width: 126px; }
+    .bk-buch th:nth-child(4) { width: 200px; } .bk-buch th:nth-child(5) { width: 236px; } .bk-buch th:nth-child(6) { width: 82px; }
+    .bk-buch .bk-text { max-width: none; }
+    .bk-buch .bk-sel { width: 100%; max-width: none; }
+    .bk-wer, .bk-zweck { display: block; overflow: hidden; text-overflow: ellipsis; }
+    .bk-zweck { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .bk-teil { display: block; background: none; border: 0; padding: 5px 2px 0; text-align: left; color: var(--muted);
+      font: 400 0.72rem/1.4 'Inter', sans-serif; cursor: pointer; }
+    .bk-teil:hover { color: var(--white); } .bk-teil b { color: var(--gold); font-weight: 500; }
+    .bk-akt { white-space: nowrap; text-align: right; }
+    .bk-haken { display: inline-block; width: 28px; text-align: center; color: var(--green); font-weight: 700; }
+    .bk-mehr { width: 28px; height: 28px; border-radius: 7px; background: transparent; cursor: pointer; font: 600 0.82rem/1 'Inter', sans-serif; }
+    .bk-mehr { border: 0; color: var(--muted); } .bk-mehr:hover { color: var(--white); }
+    .bk-auf .bk-mehr { transform: rotate(180deg); }
+    .bk-table tr.bk-det td { border-top: 0; padding: 2px 14px 16px; white-space: normal; }
+    .bk-voll, .bk-fehlt { margin: 0 0 12px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+    .bk-fehlt { color: var(--gold); }
+    .bk-felder { display: flex; gap: 14px; flex-wrap: wrap; }
+    .bk-felder label { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--muted); width: 190px; }
+    .bk-betrag { text-align: right; }
 
     /* ── Monatswechsel ── */
     .mw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
@@ -389,7 +430,8 @@
     .bs-heute:hover { color: var(--gold); }
     .bs-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
     .bs-bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-    .bs-wrap { margin-top: 14px; }
+    #pane-planung .bs-auf.liq-auf { margin: 14px 0 0; }
+    .bs-wrap { overflow-x: auto; }
     .bs-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     .bs-table th { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 600;
       background: #26262b; padding: 10px 14px; text-align: left; white-space: nowrap; }
@@ -411,7 +453,21 @@
     .bs-legende i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
     @media (max-width: 700px) {
-      .bk-text { max-width: 140px; }
+      .bk-buch, .bk-buch tbody { display: block; min-width: 0; }
+      .bk-buch thead { display: none; }
+      .bk-buch tr.bk-z { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 12px; border-top: 1px solid rgba(255,255,255,0.075); }
+      .bk-buch tr.bk-z:first-child { border-top: 0; }
+      .bk-buch tr.bk-z td { padding: 0; border: 0; min-width: 0; }
+      .bk-buch .bk-text { grid-column: 1 / -1; grid-row: 1; }
+      .bk-buch .bk-date { grid-column: 1; grid-row: 2; align-self: center; }
+      .bk-buch .bk-amount { grid-column: 2 / -1; grid-row: 2; }
+      .bk-buch .bk-immo { grid-column: 1; grid-row: 3; } .bk-buch .bk-kat { grid-column: 2; grid-row: 3; }
+      .bk-buch .bk-akt { grid-column: 3; grid-row: 3; }
+      .bk-buch .bk-haken:empty { display: none; }
+      .bk-buch tr.bk-det, .bk-buch tr.bk-det td { display: block; }
+      .bk-felder label { width: 100%; }
+      .bk-filter { width: 100%; } .bk-filter .bk-sel { width: calc(50% - 5px); }
+      .bk-konto > div { width: 100%; }
       .mw-value { font-size: 1.35rem; }
     }
 
@@ -447,6 +503,13 @@
     #pane-planung .kpi-group:first-child { margin-top: 0; padding-top: 0; border-top: none; }
     #pane-planung .liq-auf { margin-top: 0; }
     .lp-prop { margin-bottom: 12px; }
+    /* Drei Blöcke mit kleinem Abstand; die Immobilien bilden eine durchgehende Liste */
+    .lp-gruppe > .lp-prop { margin-bottom: 8px; }
+    .lp-gruppe .liq-auf > summary { padding: 12px 18px; }
+    #liqProps { border: 1px solid rgba(255,255,255,0.112); border-radius: 12px; overflow: hidden; background: var(--navy2); }
+    #liqProps:empty { display: none; }
+    #liqProps .lp-prop { margin: 0; border: 0; border-radius: 0; background: none; }
+    #liqProps .lp-prop + .lp-prop { border-top: 1px solid rgba(255,255,255,0.088); }
     .lp-prop .liq-auf-titel { display: inline-flex; align-items: baseline; gap: 10px; }
     .lp-prop .lp-ico { font-size: 1rem; }
     .lp-prop .lp-adr { color: var(--muted); font-size: 0.8rem; font-weight: 400; }
@@ -473,7 +536,8 @@
       #liqGesamt .liq-table td.liq-label, #liqGesamt .liq-table th.liq-label, #liqAdm .liq-table td.liq-label, #liqAdm .liq-table th.liq-label { padding: 8px 8px 8px 10px; min-width: 118px; }
     }
     #liqGesamt .liq-table thead th.liq-label, #liqAdm .liq-table thead th.liq-label { text-align: center; padding-left: 12px; padding-right: 12px; }
-    #liqGesamt .liq-row-sub .liq-label, #liqAdm .liq-row-sub .liq-label { padding-left: 30px; }
+    #liqGesamt .liq-table .liq-row-sub td.liq-label { padding-left: 34px; }
+    @media (max-width: 700px) { #liqGesamt .liq-table .liq-row-sub td.liq-label { padding-left: 18px; } }
     #liqGesamt .liq-row-header .liq-label, #liqAdm .liq-row-header .liq-label { font-weight: 600; color: var(--white); background: #26262b; }
     #liqGesamt .liq-row-header td, #liqAdm .liq-row-header td { background: rgba(255,255,255,0.025); }
     #liqGesamt .liq-spacer td, #liqAdm .liq-spacer td { height: 14px; border-bottom: none; background: transparent; }
@@ -482,16 +546,14 @@
     #liqGesamt .liq-cell.neg, #liqAdm .liq-cell.neg { color: var(--red); }
     #liqGesamt .liq-cell.pos, #liqAdm .liq-cell.pos { color: var(--green); }
     #liqGesamt .liq-row-sub .liq-cell, #liqAdm .liq-row-sub .liq-cell { font-size: 0.72rem; font-style: italic; }
-    .liq-toggle {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 17px; height: 17px; margin-right: 9px; vertical-align: -3px;
-      border: 1px solid rgba(255,255,255,0.225); border-radius: 5px;
-      background: var(--navy); color: var(--muted);
-      font: 600 0.82rem/1 'Inter', sans-serif; cursor: pointer; padding: 0;
-      transition: border-color .15s, color .15s, background .15s;
-    }
-    .liq-toggle:hover { border-color: var(--gold); color: var(--gold); background: rgba(211,172,95,0.08); }
-    .lp-prop.lp-ziel { box-shadow: 0 0 0 2px rgba(211,172,95,0.45); }
+    /* Aufklappen: die Beschriftung selbst ist der Knopf, dahinter ein feiner Pfeil */
+    .liq-toggle { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none;
+      color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .liq-toggle::after { content: ''; flex: none; width: 5px; height: 5px; margin-top: -1px; opacity: 0.45;
+      border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s, opacity .15s; }
+    .liq-toggle[aria-expanded="true"]::after { transform: rotate(45deg); margin-top: -4px; }
+    .liq-toggle:hover::after, .liq-toggle:focus-visible::after { opacity: 1; }
+    .lp-prop.lp-ziel { box-shadow: inset 0 0 0 2px rgba(211,172,95,0.45); }
 
     /* ── In Entwicklung ── */
     .dev-card { background: var(--navy2); border: 1px solid rgba(255,255,255,0.112); border-radius: 14px; padding: 34px 36px; max-width: 760px; }
@@ -555,22 +617,16 @@
   <div class="tab-pane" id="pane-planung">
     <div class="tab-content tab-content-breit">
 
-      <!-- Kontoauszug einlesen -->
+      <!-- Bankkonto: Konten und alle Buchungen (bankkonto.js) -->
       <div class="kpi-group">
-        <div class="kpi-group-title">Kontoauszug einlesen
-          <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Screenshot aus dem Online-Banking oder OCR-Scan eines Kontoauszugs hochladen</span></span>
+        <div class="kpi-group-title">Bankkonto
           <span class="save-indicator" id="siImport"></span>
         </div>
-
-        <div class="bk-drop" id="bkDrop">
-          <div class="bk-drop-icon">🧾</div>
-          <div class="bk-drop-title">Screenshot hierher ziehen oder klicken</div>
-          <div class="bk-drop-sub">PNG oder JPG · mehrere Bilder auf einmal möglich</div>
-        </div>
-        <input type="file" id="bkFile" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
-
+        <div id="bkKonten"></div>
+        <button type="button" class="bk-btn-primary" id="bkNeu" hidden>+ Bankkonto hinzufügen</button>
+        <div id="bkWahl" class="bk-wahl" hidden></div>
         <div id="bkStatus" class="bk-status"></div>
-        <div id="bkResult"></div>
+        <div id="bkListe"></div>
       </div>
 
       <!-- Buchungsstatus -->
@@ -585,16 +641,20 @@
           <button type="button" class="bs-heute" id="bsHeute">Aktueller Monat</button>
         </div>
         <div class="kpi-row" id="bsSumme"></div>
-        <div class="ov-table-wrap bs-wrap" id="bsTabelle"></div>
+        <details class="liq-auf lp-prop bs-auf">
+          <summary><span class="liq-auf-chev">▾</span><span class="liq-auf-titel"><span class="lp-name">Buchungen je Immobilie</span></span></summary>
+          <div class="lp-frame-wrap bs-wrap" id="bsTabelle"></div>
+        </details>
       </div>
 
-      <div class="kpi-group">
-        <div class="kpi-group-title">Gesamtportfolio</div>
+      <!-- Gesamtportfolio, Administrativ und Immobilien stehen dicht untereinander -->
+      <div class="kpi-group lp-gruppe">
+        <div class="kpi-group-title">Planung</div>
         <details class="liq-auf lp-prop" id="liqAuf">
           <summary>
             <span class="liq-auf-chev">▾</span>
             <span class="liq-auf-titel"><span class="lp-ico">📊</span>
-              <span class="lp-name">Liquiditätsplanung Gesamtportfolio</span>
+              <span class="lp-name">Gesamtportfolio</span>
               <span class="lp-adr" id="liqGesamtAnzahl"></span></span>
             <span class="lp-cf" id="liqGesamtCf"></span>
           </summary>
@@ -607,10 +667,7 @@
             </div>
           </div>
         </details>
-      </div>
 
-      <div class="kpi-group">
-        <div class="kpi-group-title">Administrativ</div>
         <details class="liq-auf lp-prop" id="admAuf">
           <summary>
             <span class="liq-auf-chev">▾</span>
@@ -628,22 +685,19 @@
             </div>
           </div>
         </details>
-      </div>
 
-      <div class="kpi-group">
-        <div class="kpi-group-title">Immobilien
-          <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Die vollständige, bearbeitbare Liquiditätsplanung jeder Immobilie: Zellen überschreiben, Tilgungsplan importieren, Excel herunterladen. Änderungen werden automatisch gespeichert.</span></span>
-        </div>
         <div id="liqProps"></div>
       </div>
 
     </div>
   </div>
 
-  <!-- ══ SZENARIORECHNER ══ -->
+  <!-- Szenarienrechner derzeit abgeschaltet. Zum Wiedereinschalten: diesen Bereich,
+       szenario.js, TAB_ORDER/TAB_ALIAS/switchTab und den Menüpunkt in app-shell.js.
   <div class="tab-pane" id="pane-szenario">
     <div class="tab-content tab-content-breit" id="szWrap"></div>
   </div>
+  -->
 
   <!-- ══ NEBENKOSTENABRECHNUNG (je Immobilie, eingebettet aus immobilie.html) ══ -->
   <div class="tab-pane" id="pane-nebenkosten">
@@ -715,7 +769,7 @@
   <script src="portfolio-charts.js"></script>
   <script src="jszip.min.js"></script>
   <script src="ie-xlsx.js"></script>
-  <script src="szenario.js"></script>
+  <script src="bankkonto.js"></script>
   <script>
     const SUPABASE_URL = 'https://awvnfocepqkkncgqgaka.supabase.co'
     const SUPABASE_KEY = 'sb_publishable_58JgPRNH2JIpXyTi-UZFOw_xohwzWZs'
@@ -814,7 +868,6 @@
       renderLiquiditaet()
       initTodos()
       initNotes()
-      initBankImport()
       initLiqAufklapp()
       initBuchungsstatus()
       bnPunktSetzen(window.IEBenachrichtigungen
@@ -1068,12 +1121,14 @@
         lauf += (Number(admZellen('einzahlungEk')[m]) || 0) + (Number(admZellen('ausgaben')[m]) || 0)
         out.guthaben[m] = (out.guthaben[m] || 0) + lauf
       })
+      // Summe der Gruppe „Weitere Posten", nur für die Anzeige
+      out._weitere = {}
+      months.forEach(m => { out._weitere[m] = out.grundsteuer[m] + out.weitereAusgaben[m] + out.nebenkostenabrechnung[m] })
       return { months, out }
     }
 
     // Anzeige der Gesamttabelle – gleiche Reihenfolge, Gruppen und Leerzeilen wie
-    // die Tabelle der Immobilie. Der Aufklapp-Zustand teilt sich den Schlüssel
-    // „ie_liq_groups" mit immobilie.html, gilt also überall gleich.
+    // die Tabelle der Immobilie. Beim Laden der Seite ist alles eingeklappt.
     const LIQ_ANZEIGE = [
       { key: '_ekKauf',      label: 'Eigenkapital & Bank',        type: 'header', toggle: 'ekkauf' },
       { key: 'einzahlungEk', label: 'Einzahlung Eigenkapital',    type: 'input', sub: true, group: 'ekkauf' },
@@ -1091,9 +1146,10 @@
       { key: 'tilgung',      label: 'Tilgung',                    type: 'input', sub: true, group: 'bankrate' },
       { key: '_darlehen',    type: 'platzhalter' },
       { key: 'cf',           label: 'CF Wohnung',                 type: 'calc',  strong: true, sep: true },
-      { key: 'grundsteuer',  label: 'Grundsteuer',                type: 'input', gap: true },
-      { key: 'weitereAusgaben',       label: 'Weitere Ausgaben',      type: 'input' },
-      { key: 'nebenkostenabrechnung', label: 'Nebenkostenabrechnung', type: 'input' },
+      { key: '_weitere',     label: 'Weitere Posten',             type: 'calc',  gap: true, toggle: 'weitere' },
+      { key: 'grundsteuer',  label: 'Grundsteuer',                type: 'input', sub: true, group: 'weitere' },
+      { key: 'weitereAusgaben',       label: 'Weitere Ausgaben',      type: 'input', sub: true, group: 'weitere' },
+      { key: 'nebenkostenabrechnung', label: 'Nebenkostenabrechnung', type: 'input', sub: true, group: 'weitere' },
       { key: 'guthaben',     label: 'Guthaben',                   type: 'calc',  total: true, sep: true, gap: true },
     ]
     ;(() => {
@@ -1112,12 +1168,14 @@
       for (let n = 2; n <= HMAX; n++) extra.push({ key: dK('hausgeld', n), label: 'Hausgeld ' + n, type: 'input', hn: n })
       LIQ_ANZEIGE.splice(i, 1, ...extra)
     })()
-    let liqOffeneGruppen = (() => {
-      try { return new Set(JSON.parse(localStorage.getItem('ie_liq_groups') || '[]')) } catch (e) { return new Set() }
-    })()
+    const liqOffeneGruppen = new Set()
+    // Auch die eingebetteten Tabellen der Immobilien beginnen eingeklappt
+    try {
+      Object.keys(sessionStorage).filter(k => k.startsWith('ie_liq_auf_')).forEach(k => sessionStorage.removeItem(k))
+      localStorage.removeItem('ie_liq_groups')
+    } catch (e) {}
     function liqGruppeUmschalten(name) {
       if (liqOffeneGruppen.has(name)) liqOffeneGruppen.delete(name); else liqOffeneGruppen.add(name)
-      try { localStorage.setItem('ie_liq_groups', JSON.stringify([...liqOffeneGruppen])) } catch (e) {}
       const sc = document.getElementById('liqScroll'), links = sc ? sc.scrollLeft : 0
       renderLiquiditaet()
       if (sc) sc.scrollLeft = links
@@ -1387,7 +1445,7 @@
         const offen = r.toggle && liqOffeneGruppen.has(r.toggle)
         const label = r.toggle
           ? `<button type="button" class="liq-toggle" onclick="liqGruppeUmschalten('${r.toggle}')"
-               title="${offen ? 'Details ausblenden' : 'Details einblenden'}" aria-expanded="${offen}">${offen ? '−' : '+'}</button><span>${r.label}</span>`
+               aria-expanded="${offen}">${r.label}</button>`
           : r.label
         return (r.gap ? spacer : '') + `<tr class="${cls}"><td class="liq-label">${label}</td>${tds}</tr>`
       }).join('')
@@ -1548,12 +1606,12 @@
     // ════════════════════════════════════════
     // TABS
     // ════════════════════════════════════════
-    const TAB_ORDER = ['uebersicht', 'kontakte', 'planung', 'szenario', 'nebenkosten', 'jahr', 'benachrichtigungen', 'notizen']
+    const TAB_ORDER = ['uebersicht', 'kontakte', 'planung', 'nebenkosten', 'jahr', 'benachrichtigungen', 'notizen']
     // frühere Einzelbereiche auf die zusammengefassten Ansichten umlenken
     // frühere Menüpunkte „Portfoliokennzahlen" und „Bankkonto" gibt es nicht mehr:
     // die Kennzahlen stehen auf portfolio.html, Kontoauszug und Buchungsstatus in der Planung
     const TAB_ALIAS = { todos: 'notizen', notes: 'notizen', aum: 'planung', liquiditaet: 'planung',
-                        bank: 'planung', liquiditaetsplanung: 'planung', szenarien: 'szenario', jahresuebersicht: 'jahr',
+                        bank: 'planung', liquiditaetsplanung: 'planung', szenarien: 'planung', szenario: 'planung', jahresuebersicht: 'jahr',
                         benachrichtigung: 'benachrichtigungen', hinweise: 'benachrichtigungen',
                         nk: 'nebenkosten', nebenkostenabrechnung: 'nebenkosten' }
     function switchTab(name) {
@@ -1567,9 +1625,8 @@
       const HD = {
         benachrichtigungen: 'Benachrichtigungen',
         planung:     'Liquiditätsplanung',
-        szenario:    'Szenarienrechner',
         nebenkosten: 'Nebenkostenabrechnung',
-        jahr:        'Jahresübersicht',
+        jahr:        'Steuererklärung',
         notizen:     'Notizen',
         uebersicht:  'Übersicht',
         kontakte:    'Kontakte',
@@ -1578,8 +1635,7 @@
         document.getElementById('hdName').textContent = HD
         document.title = HD + ' – Immo.Expert'
       }
-      if (name === 'planung') { renderLiquiditaet(); renderAdministrativ(); renderLiqProps(); setTimeout(liqScrollToNow, 150); renderBuchungsstatus() }
-      if (name === 'szenario' && window.IESzenario) window.IESzenario.zeigen(properties)
+      if (name === 'planung') { renderLiquiditaet(); renderAdministrativ(); renderLiqProps(); setTimeout(liqScrollToNow, 150); renderBuchungsstatus(); if (window.IEBank) window.IEBank.zeigen() }
       if (name === 'benachrichtigungen') bnRender()
       if (name === 'jahr') jahrRender()
       if (name === 'nebenkosten') nkRender()
@@ -2036,443 +2092,6 @@
 
 
     // ════════════════════════════════════════
-    // KONTOAUSZUG EINLESEN
-    // ════════════════════════════════════════
-    const BK_FN_URL = SUPABASE_URL + '/functions/v1/read-bank-screenshot'
-
-    const ROW_LABELS = {
-      miete: 'Miete (gesamte Buchung)', nkm: 'Nettokaltmiete', nk: 'Nebenkostenvorauszahlungen',
-      weitereMiete: 'Weitere Miete',
-      grundsteuer: 'Grundsteuer', hausgeld: 'Hausgeld', bankrate: 'Darlehen (gesamte Rate)',
-      zins: 'Zins', tilgung: 'Tilgung',
-      nebenkostenabrechnung: 'Nebenkostenabrechnung',
-      weitereAusgaben: 'Weitere Ausgaben', einzahlungEk: 'Einzahlung Eigenkapital',
-      einzahlungFk: 'Valutierung Fremdkapital', kaufpreis: 'Zahlung Kaufpreis',
-      ausgabe: 'Zahlung Nebenkosten',
-    }
-    // Zeilen, die als Zufluss geführt werden (positives Vorzeichen)
-    const EINNAHME_ROWS = ['miete', 'nkm', 'nk', 'weitereMiete', 'einzahlungEk', 'einzahlungFk']
-    // Zeilen, die in der Immobilie als Formel-Übersteuerung landen
-    const OVERRIDE_ROWS = []
-    // Buchungen, die auf dem Konto eine Zahlung sind, in der Tabelle aber aus
-    // mehreren Zeilen bestehen. Sie überschreiben nichts, sondern werden
-    // gegen die Summe dieser Zeilen gehalten (grüner Haken oder rotes ✕).
-    const SUMMEN_ROWS = {
-      miete:     ['nkm', 'nk'],
-      bankrate:  ['zins', 'tilgung'],
-    }
-    for (let n = 2; n <= DMAX; n++) {
-      ROW_LABELS[dK('bankrate', n)] = 'Darlehen ' + n + ' (gesamte Rate)'
-      ROW_LABELS[dK('zins', n)]     = 'Zins (Darlehen ' + n + ')'
-      ROW_LABELS[dK('tilgung', n)]  = 'Tilgung (Darlehen ' + n + ')'
-      SUMMEN_ROWS[dK('bankrate', n)] = [dK('zins', n), dK('tilgung', n)]
-    }
-    for (let n = 2; n <= HMAX; n++) ROW_LABELS[dK('hausgeld', n)] = 'Hausgeld ' + n
-
-    let bkBuchungen = []
-
-    function initBankImport() {
-      const drop = document.getElementById('bkDrop')
-      const file = document.getElementById('bkFile')
-      if (!drop || !file) return
-      drop.addEventListener('click', () => file.click())
-      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over') })
-      drop.addEventListener('dragleave', () => drop.classList.remove('over'))
-      drop.addEventListener('drop', e => {
-        e.preventDefault(); drop.classList.remove('over')
-        bkRead([...e.dataTransfer.files])
-      })
-      file.addEventListener('change', e => { bkRead([...e.target.files]); e.target.value = '' })
-    }
-
-    function bkStatus(msg, kind) {
-      const el = document.getElementById('bkStatus')
-      if (el) { el.textContent = msg || ''; el.className = 'bk-status' + (kind ? ' ' + kind : '') }
-    }
-
-    const bkToBase64 = f => new Promise((res, rej) => {
-      const fr = new FileReader()
-      fr.onload = () => res(String(fr.result).split(',')[1])
-      fr.onerror = rej
-      fr.readAsDataURL(f)
-    })
-
-    async function bkRead(files) {
-      const bilder = files.filter(f => f.type.startsWith('image/'))
-      if (!bilder.length) { bkStatus('Bitte Bilddateien auswählen.', 'err'); return }
-
-      // Kontext für die Zuordnung: Bezeichnung, Adresse, Mieter, erwartete Beträge
-      const ctx = properties.map(p => {
-        const st = liqStats(p)
-        const mv = (p.mietverhaeltnis && (p.mietverhaeltnis.aktuell || p.mietverhaeltnis)) || {}
-        return {
-          id: p.id, bezeichnung: p.bezeichnung, adresse: p.adresse,
-          mieter: mv.mieter || undefined,
-          erwartet: { nkm: st.nkm, hausgeld: st.hausgeld, bankrate: st.bankrate },
-        }
-      })
-
-      bkStatus(`${bilder.length} Bild(er) werden ausgelesen …`, 'busy')
-      const neu = []
-
-      for (const f of bilder) {
-        try {
-          const image = await bkToBase64(f)
-          const res = await fetch(BK_FN_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sessionToken() },
-            body: JSON.stringify({ image, mime: f.type, properties: ctx, heute: new Date().toISOString().slice(0, 10) }),
-          })
-          const data = await res.json()
-          if (!res.ok) throw new Error(data.error || ('Status ' + res.status))
-          ;(data.buchungen || []).forEach(b => {
-            // Vorschlag für den Monat: aus dem Buchungsdatum, sonst laufender Monat
-            const m = (b.datum || '').slice(0, 7)
-            b.monat = /^\d{4}-\d{2}$/.test(m)
-              ? m : (window.IECalc ? window.IECalc.jetztMonat() : new Date().toISOString().slice(0, 7))
-            neu.push(bkApplyRules(b))
-          })
-        } catch (e) {
-          bkStatus('Fehler beim Auslesen: ' + e.message, 'err')
-          return
-        }
-      }
-
-      if (!neu.length) { bkStatus('Es konnten keine Buchungen erkannt werden.', 'err'); return }
-
-      bkBuchungen = neu
-      const offen = neu.filter(b => !b.skip && (!b.propId || !b.zeile)).length
-      bkStatus(`${neu.length} Buchungen erkannt${offen ? `, davon ${offen} noch zuzuordnen` : ' und alle zugeordnet'}.`, offen ? '' : 'ok')
-      bkRender()
-    }
-
-    // ── Wiedererkennen von Buchungen ──────────────────────────
-    // Verwendungszwecke enthalten wechselnde Teile (Datum, Belegnummer,
-    // Monatsname). Für den Vergleich bleiben nur Buchstabenwörter übrig.
-    function bkNorm(text) {
-      return String(text || '').toLowerCase()
-        .replace(/[^a-zäöüß]+/g, ' ')
-        .replace(/\b(januar|februar|maerz|märz|april|mai|juni|juli|august|september|oktober|november|dezember)\b/g, ' ')
-        .replace(/\s+/g, ' ').trim()
-    }
-
-    // Aus einem Verwendungszweck ein merkbares Muster ableiten:
-    // die drei längsten Wörter in ihrer ursprünglichen Reihenfolge
-    function bkMuster(text) {
-      const worte = bkNorm(text).split(' ').filter(w => w.length >= 4)
-      if (!worte.length) return null
-      const beste = worte.slice().sort((a, b) => b.length - a.length).slice(0, 3)
-      return worte.filter(w => beste.includes(w)).slice(0, 3).join(' ')
-    }
-
-    // Passt eine gespeicherte Regel auf diesen Verwendungszweck?
-    function bkPasst(muster, text) {
-      const m = bkNorm(muster), t = bkNorm(text)
-      if (!m || !t) return false
-      if (t.includes(m)) return true
-      // Alle Wörter des Musters kommen vor – deckt auch umgestellte Zwecke ab
-      const worte = m.split(' ').filter(Boolean)
-      return worte.length > 0 && worte.every(w => t.includes(w))
-    }
-
-    // Gelernte Regeln schlagen den Vorschlag des Modells
-    function bkApplyRules(b) {
-      const r = (overview.regeln || []).find(x => x.muster && bkPasst(x.muster, b.text))
-      if (!r) return b
-      if (r.ignorieren) { b.skip = true; b.propId = null; b.zeile = null }
-      else { b.propId = r.propId; b.zeile = r.zeile; b.skip = false }
-      b.sicherheit = 'hoch'; b.ausRegel = true
-      return b
-    }
-
-    // Zuordnung (oder das bewusste Ignorieren) für das nächste Mal merken
-    function bkRegelMerken(b) {
-      const muster = bkMuster(b.text)
-      if (!muster) return
-      if (!overview.regeln) overview.regeln = []
-      const neu = b.skip
-        ? { muster, ignorieren: true }
-        : { muster, propId: b.propId, zeile: b.zeile }
-      const i = overview.regeln.findIndex(r => bkNorm(r.muster) === bkNorm(muster))
-      if (i >= 0) overview.regeln[i] = neu
-      else overview.regeln.push(neu)
-    }
-
-    // Monate, in die eine Buchung gelegt werden kann: genau der
-    // Planungszeitraum der gewählten Immobilie. Ohne Immobilie ein
-    // Fenster um heute, damit die Auswahl nie leer ist.
-    function bkMonate(propId) {
-      const C = window.IECalc
-      const jetzt = C ? C.jetztMonat() : new Date().toISOString().slice(0, 7)
-      const p = properties.find(x => x.id === propId)
-      const lq = (p && p.liquiditaet) || {}
-      let von, bis
-      if (lq.startMonth && lq.monthCount) {
-        von = lq.startMonth
-        bis = C.monatPlus(lq.startMonth, lq.monthCount - 1)
-      } else {
-        von = C.monatPlus(jetzt, -17); bis = C.monatPlus(jetzt, 12)
-      }
-      const out = []
-      for (let m = von; m <= bis && out.length < 360; m = C.monatPlus(m, 1)) out.push(m)
-      return out
-    }
-
-    // Der gemerkte Monat muss im Planungszeitraum der Immobilie liegen
-    function bkMonatKlemmen(b) {
-      const liste = bkMonate(b.propId)
-      if (!liste.length) return
-      if (liste.includes(b.monat)) return
-      b.monat = b.monat && b.monat < liste[0] ? liste[0] : liste[liste.length - 1]
-    }
-
-    function bkRender() {
-      const wrap = document.getElementById('bkResult')
-      if (!bkBuchungen.length) { wrap.innerHTML = ''; return }
-      bkBuchungen.forEach(bkMonatKlemmen)
-
-      const propOpts = p => properties.map(x =>
-        `<option value="${x.id}" ${x.id === p ? 'selected' : ''}>${esc(x.bezeichnung || 'Immobilie')}</option>`).join('')
-      const rowOpts = z => Object.entries(ROW_LABELS).map(([k, v]) =>
-        `<option value="${k}" ${k === z ? 'selected' : ''}>${esc(v)}</option>`).join('')
-      const monatOpts = b => bkMonate(b.propId).map(m =>
-        `<option value="${m}" ${m === b.monat ? 'selected' : ''}>${window.IECharts ? esc(window.IECharts.monatName(m, true)) : m}</option>`).join('')
-
-      const zeilen = bkBuchungen.map((b, i) => {
-        const offen = !b.skip && (!b.propId || !b.zeile || !b.monat)
-        return `
-          <tr class="${offen ? 'bk-open' : ''} ${b.skip ? 'bk-skip' : ''}">
-            <td class="bk-date">${esc(b.datum || '–')}</td>
-            <td class="bk-amount ${b.betrag < 0 ? 'neg' : 'pos'}">${formatEurCent(b.betrag)}</td>
-            <td class="bk-text" title="${esc(b.text)}">${esc(b.text)}${b.ausRegel ? ' <span class="bk-merk" title="Aus einer früher gemerkten Zuordnung">gemerkt</span>' : ''}</td>
-            <td>
-              <select class="bk-sel" onchange="bkSet(${i},'propId',this.value)">
-                <option value="">– Immobilie wählen –</option>
-                <option value="__ignorieren" ${b.skip ? 'selected' : ''}>– nichts zuordnen –</option>
-                ${propOpts(b.propId)}
-              </select>
-            </td>
-            <td>
-              <select class="bk-sel" onchange="bkSet(${i},'zeile',this.value)" ${b.skip ? 'disabled' : ''}>
-                <option value="">– Zeile wählen –</option>${rowOpts(b.zeile)}
-              </select>
-            </td>
-            <td>
-              <select class="bk-sel" onchange="bkSet(${i},'monat',this.value)" ${b.skip ? 'disabled' : ''}>
-                ${monatOpts(b)}
-              </select>
-            </td>
-            <td class="bk-skipcol">
-              <label title="Diese Buchung nicht übernehmen">
-                <input type="checkbox" ${b.skip ? 'checked' : ''} onchange="bkSet(${i},'skip',this.checked)" />
-              </label>
-            </td>
-          </tr>`
-      }).join('')
-
-      const uebernehmbar = bkBuchungen.filter(b => b.propId && b.zeile && b.monat && !b.skip).length
-      const ignoriert = bkBuchungen.filter(b => b.skip).length
-
-      wrap.innerHTML = `
-        <div class="bk-table-wrap">
-          <table class="bk-table">
-            <thead><tr>
-              <th>Datum</th><th class="ta-r">Betrag</th><th>Verwendungszweck</th>
-              <th>Immobilie</th><th>Zeile</th><th>Monat</th><th title="Ignorieren">✕</th>
-            </tr></thead>
-            <tbody>${zeilen}</tbody>
-          </table>
-        </div>
-        <div class="bk-actions">
-          <button class="bk-btn-primary" onclick="bkApply()" ${uebernehmbar || ignoriert ? '' : 'disabled'}>
-            ${uebernehmbar} Buchung${uebernehmbar === 1 ? '' : 'en'} übernehmen
-          </button>
-          <button class="bk-btn" onclick="bkDiscard()">Verwerfen</button>
-          <span class="bk-note">Zuordnungen werden gemerkt – auch „nichts zuordnen“. Gleiche Buchungen ordnen sich beim nächsten Mal von selbst zu.</span>
-        </div>`
-
-      // Die Statuszeile mitführen, solange nichts läuft oder schiefging
-      const st = document.getElementById('bkStatus')
-      if (st && !/busy|err/.test(st.className)) {
-        const offen = bkBuchungen.length - uebernehmbar - ignoriert
-        st.textContent = `${bkBuchungen.length} Buchungen erkannt` +
-          (offen ? `, davon ${offen} noch zuzuordnen.` : ' und alle zugeordnet.')
-        st.className = 'bk-status' + (offen ? '' : ' ok')
-      }
-    }
-
-    function bkSet(i, feld, wert) {
-      const b = bkBuchungen[i]
-      if (!b) return
-      if (feld === 'propId' && wert === '__ignorieren') {
-        // Buchung gehört zu keiner Immobilie – dauerhaft überspringen
-        b.skip = true; b.propId = null; b.zeile = null; b.manuell = true; b.ausRegel = false
-        bkRender(); return
-      }
-      if (feld === 'skip') { b.skip = !!wert; b.manuell = true; b.ausRegel = false }
-      else { b[feld] = wert || null; b.manuell = true; b.ausRegel = false; if (wert) b.skip = false }
-      bkRender()
-    }
-
-    function bkDiscard() {
-      bkBuchungen = []
-      document.getElementById('bkResult').innerHTML = ''
-      bkStatus('')
-    }
-
-    async function bkApply() {
-      const nehmen = bkBuchungen.filter(b => b.propId && b.zeile && b.monat && !b.skip)
-      const ignorierte = bkBuchungen.filter(b => b.skip)
-      if (!nehmen.length && !ignorierte.length) return
-
-      bkStatus('Wird übernommen …', 'busy')
-
-      // Bewusst nicht zugeordnete Buchungen: nichts eintragen, nur merken
-      ignorierte.forEach(bkRegelMerken)
-
-      const proBezeichnung = {}
-      const beruehrt = new Set()
-      // Zellen, die in genau diesem Durchlauf schon beschrieben wurden
-      const imLauf = new Set()
-      let uebernommen = 0, doppelt = 0, ausserhalb = 0, ersetzt = 0
-
-      for (const p of properties) {
-        const meine = nehmen.filter(b => b.propId === p.id)
-        if (!meine.length) continue
-
-        const lq = p.liquiditaet && p.liquiditaet.cells
-          ? p.liquiditaet
-          : { startMonth: (p.kaufdatum || new Date().toISOString()).slice(0, 7), monthCount: 60, cells: {}, overrides: {}, notes: {} }
-        if (!lq.cells)     lq.cells = {}
-        if (!lq.overrides) lq.overrides = {}
-        if (!lq.imported)  lq.imported = {}
-        // Merkt sich, in welche Zelle schon einmal importiert wurde
-        if (!lq.importedCells) lq.importedCells = {}
-        // Geplanter Wert der Zelle vor der ersten Buchung
-        if (!lq.planWerte) lq.planWerte = {}
-
-        let geaendert = false
-
-        for (const b of meine) {
-          // Der in der Tabelle gewählte Monat entscheidet, nicht das Buchungsdatum
-          const monat = b.monat
-          if (!/^\d{4}-\d{2}$/.test(monat || '')) { ausserhalb++; continue }
-
-          const fp = `${b.datum}|${b.betrag}|${(b.text || '').slice(0, 30)}`
-          if (lq.imported[fp]) { doppelt++; continue }
-
-          if (monat < lq.startMonth) { ausserhalb++; continue }
-          // Planungszeitraum bei Bedarf nach hinten verlängern
-          const [sy, sm] = lq.startMonth.split('-').map(Number)
-          const [by, bm] = monat.split('-').map(Number)
-          const idx = (by - sy) * 12 + (bm - sm)
-          if (idx >= (lq.monthCount || 0)) lq.monthCount = idx + 1
-
-          const positiv = EINNAHME_ROWS.includes(b.zeile)
-          const wert = positiv ? Math.abs(b.betrag) : -Math.abs(b.betrag)
-
-          // Summenbuchung (Miete, Darlehen): nur merken, nichts überschreiben
-          if (SUMMEN_ROWS[b.zeile]) {
-            if (!lq.bankBuchungen) lq.bankBuchungen = {}
-            if (!lq.bankBuchungen[monat]) lq.bankBuchungen[monat] = {}
-            const zelleS = b.zeile + '|' + monat
-            const altS = imLauf.has(p.id + '|' + zelleS)
-              ? (Number(lq.bankBuchungen[monat][b.zeile]) || 0) : 0
-            lq.bankBuchungen[monat][b.zeile] = Math.round((altS + wert) * 100) / 100
-            imLauf.add(p.id + '|' + zelleS)
-            lq.importedCells[zelleS] = true
-            lq.imported[fp] = true
-            geaendert = true
-            uebernommen++
-            proBezeichnung[p.bezeichnung || 'Immobilie'] = (proBezeichnung[p.bezeichnung || 'Immobilie'] || 0) + 1
-            bkRegelMerken(b)
-            continue
-          }
-
-          const store = OVERRIDE_ROWS.includes(b.zeile) ? lq.overrides : lq.cells
-          if (!store[b.zeile]) store[b.zeile] = {}
-          const zelle = b.zeile + '|' + monat
-          const schonImportiert = !!lq.importedCells[zelle]
-          // Vor dem Überschreiben den geplanten Wert festhalten – daran wird
-          // die Buchung später in der Tabelle gemessen.
-          if (!schonImportiert && lq.planWerte[zelle] === undefined) {
-            lq.planWerte[zelle] = bkPlanWert(p, b.zeile, monat, lq)
-          }
-          // Eine Buchung ersetzt den Wert der Zelle – auch eine frühere Buchung.
-          // Nur mehrere Buchungen aus demselben Durchlauf werden addiert.
-          const schonImLauf = imLauf.has(p.id + '|' + zelle)
-          const alt = schonImLauf ? (Number(store[b.zeile][monat]) || 0) : 0
-          if (!schonImLauf && (Number(store[b.zeile][monat]) || 0) !== 0) ersetzt++
-          store[b.zeile][monat] = Math.round((alt + wert) * 100) / 100
-          imLauf.add(p.id + '|' + zelle)
-          lq.importedCells[zelle] = true
-
-          lq.imported[fp] = true
-          geaendert = true
-          uebernommen++
-          proBezeichnung[p.bezeichnung || 'Immobilie'] = (proBezeichnung[p.bezeichnung || 'Immobilie'] || 0) + 1
-
-          // Zuordnung für das nächste Mal merken
-          bkRegelMerken(b)
-        }
-
-        if (geaendert) {
-          p.liquiditaet = lq
-          beruehrt.add(p.id)
-          const { error } = await sb.from('portfolio').update({ liquiditaet: lq }).eq('id', p.id)
-          if (error) { bkStatus('Fehler beim Speichern: ' + error.message, 'err'); return }
-        }
-      }
-
-      scheduleSave('i')   // gelernte Regeln sichern
-
-      const teile = Object.entries(proBezeichnung).map(([n, c]) => `${n}: ${c}`).join(' · ')
-      let msg = `${uebernommen} Buchung${uebernommen === 1 ? '' : 'en'} übernommen.`
-      if (teile) msg += ' ' + teile + '.'
-      if (ersetzt)     msg += ersetzt === 1
-        ? ' Ein bisheriger Wert wurde durch die Buchung ersetzt.'
-        : ` ${ersetzt} bisherige Werte wurden durch die Buchungen ersetzt.`
-      if (doppelt)     msg += ` ${doppelt} bereits früher importiert und übersprungen.`
-      if (ausserhalb)  msg += ` ${ausserhalb} lagen vor dem Planungsbeginn und wurden ausgelassen.`
-      bkStatus(msg, 'ok')
-
-      bkBuchungen = []
-      document.getElementById('bkResult').innerHTML = ''
-      renderUebersicht()
-      renderLiquiditaet()
-      renderBuchungsstatus()
-      liqPropsKopfzeilen()
-      bkFramesNeuLaden(beruehrt)
-    }
-
-    // Der geplante Wert einer Zelle, bevor die erste echte Buchung hineinläuft.
-    // Eingabezeilen stehen direkt in cells; die Bankrate rechnet sich aus
-    // Zins und Tilgung, solange es keine Übersteuerung gibt.
-    function bkPlanWert(p, zeile, monat, lq) {
-      if (OVERRIDE_ROWS.includes(zeile)) {
-        const ov = lq.overrides && lq.overrides[zeile] && lq.overrides[zeile][monat]
-        if (ov !== undefined && ov !== null && ov !== '') return Number(ov) || 0
-        const t = window.IECalc ? window.IECalc.cfTeile(p, monat) : null
-        return t ? Math.round((t[zeile] || 0) * 100) / 100 : 0
-      }
-      const v = lq.cells && lq.cells[zeile] && lq.cells[zeile][monat]
-      return (v === undefined || v === null || v === '') ? 0 : Math.round((Number(v) || 0) * 100) / 100
-    }
-
-    // Offene Immobilien-Tabellen holen sich die neuen Werte samt Haken
-    function bkFramesNeuLaden(ids) {
-      document.querySelectorAll('.lp-prop').forEach(det => {
-        if (!ids.has(det.dataset.id)) return
-        const f = det.querySelector('iframe')
-        if (f) f.src = f.src
-      })
-    }
-
-    function sessionToken() {
-      return (window.__ieToken || '')
-    }
-
-    // ════════════════════════════════════════
     // LIQUIDITÄTSPLANUNG (aufklappbar) + EXCEL
     // ════════════════════════════════════════
     function initLiqAufklapp() {
@@ -2489,6 +2108,11 @@
     // Die Tabelle ist die der Immobilienseite (immobilie.html?embed=liquiditaet),
     // eingebettet – damit gibt es die Bearbeitungslogik nur einmal.
     let liqPropsGebaut = false
+    // „Immobilie Musterweg 1" – ohne das Wort zu doppeln
+    function liqPropTitel(p) {
+      const n = String(p.bezeichnung || '').trim()
+      return /^immobilie\b/i.test(n) ? n : ('Immobilie ' + n).trim()
+    }
     function renderLiqProps() {
       const host = document.getElementById('liqProps')
       if (!host) return
@@ -2507,8 +2131,7 @@
           <summary>
             <span class="liq-auf-chev">▾</span>
             <span class="liq-auf-titel"><span class="lp-ico">${OBJEKTART_ICONS[p.objektart] || '🏗️'}</span>
-              <span class="lp-name">Liquiditätsplanung ${esc(p.bezeichnung || 'Immobilie')}</span>
-              ${p.adresse ? `<span class="lp-adr">${esc(p.adresse)}</span>` : ''}</span>
+              <span class="lp-name">${esc(liqPropTitel(p))}</span></span>
             <span class="lp-cf"></span>
           </summary>
           <div class="lp-frame-wrap"></div>`
@@ -2950,7 +2573,7 @@
             ? `Gebucht ${eur(st.abw.gebucht)}, die Liquiditätsplanung ergibt ${eur(st.abw.soll)} `
               + `(${st.abw.diff > 0 ? '+' : '−'}${eur(st.abw.diff)} Unterschied) – Zeilen in der Immobilie prüfen.`
             : st.gebucht
-              ? (st.hand !== undefined ? 'gebucht (von Hand markiert)' : 'gebucht (aus Kontoauszug)') + ' – klicken für „offen"'
+              ? (st.hand !== undefined ? 'gebucht (von Hand markiert)' : 'gebucht (vom Bankkonto)') + ' – klicken für „offen"'
               : (st.erwartet ? 'noch nicht gebucht – klicken für „gebucht"' : 'in diesem Monat nicht geplant – klicken für „gebucht"')
           return `<td class="bs-c"><button type="button" class="bs-dot ${cls}" title="${esc(titel)}" aria-label="${esc(a.label + ': ' + titel)}"
                     onclick="bsUmschalten(${pi}, '${a.key}')"></button></td>`

@@ -62,7 +62,7 @@
         },
       };
 
-      var tabellen = ["steckbriefe", "portfolio", "portfolio_overview", "nutzer_zustimmungen"];
+      var tabellen = ["steckbriefe", "portfolio", "portfolio_overview", "nutzer_zustimmungen", "bank_konten", "bank_buchungen"];
       for (var i = 0; i < tabellen.length; i++) {
         var name = tabellen[i];
         var res = await k.from(name).select("*");

@@ -297,9 +297,9 @@
     nav.appendChild(mp)
 
     ;[['planung', 'Liquiditätsplanung'],
-      ['szenario', 'Szenarienrechner'],
+      // Szenarienrechner (szenario.js) ist derzeit abgeschaltet
       ['nebenkosten', 'Nebenkostenabrechnung'],
-      ['jahr', 'Jahresübersicht'],
+      ['jahr', 'Steuererklärung'],
       ['benachrichtigungen', 'Benachrichtigungen'],
       ['notizen', 'Notizen']].forEach(function (v) {
       addSimple(nav, P.global, v[0], v[1])

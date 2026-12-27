@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Bankkonto – Immo.Expert</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #0f0f11; color: #9b968c; font-family: 'Inter', system-ui, sans-serif; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <p>Einen Moment …</p>
+  <script>
+    // Rücksprungadresse nach der Freigabe bei der Bank (bei Enable Banking hinterlegt,
+    // nicht umbenennen). Bewusst ohne Supabase: dessen Anmeldung würde die Parameter
+    // „code" und „error" in der Adresse als eigene Login-Rückmeldung deuten.
+    (function () {
+      var q = new URLSearchParams(location.search)
+      try {
+        sessionStorage.setItem('ie_bank_rueckkehr', JSON.stringify({
+          code: q.get('code'), state: q.get('state'), error: q.get('error'),
+        }))
+      } catch (e) {}
+      location.replace('portfolio-uebersicht.html?tab=planung')
+    })()
+  </script>
+</body>
+</html>
