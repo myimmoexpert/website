@@ -7,27 +7,31 @@
    immer der Nutzer – es wird nichts vorgeschlagen und nichts automatisch
    zugeordnet.
 
-   Grundsatz: Der Wert einer gebuchten Zelle ist immer die Summe aller ihr
-   zugeordneten Buchungen. Vor der ersten Buchung wird der bisherige Stand in
-   liquiditaet.bankZellen gemerkt – wird die Zuordnung aufgehoben, steht
-   wieder der Planwert da.
+   Grundsatz: Eine Zelle der Tabellen ist die Summe aller Buchungen mit dieser
+   Immobilie, Kategorie und diesem Monat oder ein von Hand gesetzter Wert; bei jeder Änderung wird die Tabelle daraus neu aufgebaut. Werte aus
+   der Zeit davor liegen in liquiditaet.archiv.
 
-   Nutzt aus portfolio-uebersicht.html: sb, properties, DMAX, HMAX,
+   Nutzt aus portfolio-uebersicht.html: sb, properties, overview,
+   ADM_ZEILEN, admMonate, currentUserId, DMAX, HMAX,
    dK, esc, formatEurCent und die render…-Funktionen.
    ===================================================================== */
 (function () {
   'use strict'
 
   var FN = 'bank-connect'
-  var SEITE = 25
+  var SEITE = 5                    // anfangs sichtbare Buchungen
+  var NACHLADEN = 40               // je Schritt beim Scrollen
+  // Zahlungen ohne Bezug zu einer Immobilie: Tabelle „Administrativ"
+  var ADM = { id: 'administrativ', bezeichnung: 'Administrativ', adm: true }
   var RUND = function (n) { return Math.round(n * 100) / 100 }
 
   var konten = [], buchungen = [], frei = null
-  // Zwei Listen: „offen" (noch nicht zugeordnet, aufklappbar) und „alle"
+  // Zwei Listen: „offen" (nicht zugeordnet, aufklappbar) und „alle" (zugeordnet).
+  // Jede Buchung steht in genau einer; „Nicht zuordnen" gilt als erledigt.
   var sichtbar = { offen: SEITE, alle: SEITE }
   var offeneId = null, offeneListe = 'alle'   // Buchung mit aufgeklappten Details
   var offenAuf = false
-  var filter = { immobilie_id: '', kategorie: '' }   // nur für „Alle Buchungen"
+  var filter = { immobilie_id: '', kategorie: '' }   // nur für „Zugeordnete Buchungen"
   try { offenAuf = localStorage.getItem('ie_bank_offen') === '1' } catch (e) {}
   var entwurf = {}                 // id → { immobilie_id, kategorie, monat, aufteilung }
   var gestartet = false, laeuft = false, bankListe = null
@@ -36,6 +40,7 @@
 
   // ── Kategorien ────────────────────────────────────────────────
   function kategorien (propId) {
+    if (propId === ADM.id) return ADM_ZEILEN.map(function (z) { return [z.key, z.label] })
     var l = [
       ['einzahlungEk', 'Einzahlung Eigenkapital'], ['einzahlungFk', 'Valutierung Fremdkapital'],
       ['kaufpreis', 'Zahlung Kaufpreis'], ['ausgabe', 'Zahlung Nebenkosten'],
@@ -70,123 +75,70 @@
     }
     return null
   }
+  // Reihenfolge der Felder: beim Darlehen zuerst die Zinsen
+  function teileAnzeige (kat) { var t = teile(kat); return t && istDarlehen(kat) ? t.slice().reverse() : t }
   // Miete und Darlehen brauchen die Aufteilung, sonst fehlt der Tabelle die Zeile
   function aufteilungNoetig (kat) { return kat === 'miete' || istDarlehen(kat) }
 
-  function immobilie (id) { return id ? properties.find(function (p) { return String(p.id) === String(id) }) : null }
+  function immobilie (id) { return id === ADM.id ? ADM : id ? properties.find(function (p) { return String(p.id) === String(id) }) : null }
   function zugeordnet (b) { return !b.ignoriert && !!(b.kategorie && b.monat && immobilie(b.immobilie_id)) }
   function offen (b) { return !b.ignoriert && !zugeordnet(b) }
   function monatName (m) { return window.IECharts ? window.IECharts.monatName(m, true) : m }
   function datumText (d) { return d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) }
 
-  // ── Monate der Planung ────────────────────────────────────────
+  // ── Tabelle einer Immobilie ───────────────────────────────────
   function planung (p) {
-    var C = window.IECalc, lq = p.liquiditaet || {}
-    if (!lq.cells) lq.cells = {}
-    if (!lq.overrides) lq.overrides = {}
-    if (!lq.startMonth) { lq.startMonth = C.monatPlus(C.wertBasis(p), -6); lq.monthCount = 120 }
-    ;['importedCells', 'planWerte', 'bankBuchungen', 'bankZellen', 'hausgeldTeile'].forEach(function (k) {
-      if (!lq[k]) lq[k] = {}
-    })
+    var lq = p.liquiditaet || {}
+    window.IECalc.umstellen(lq)
     return lq
   }
   function planungsMonate (p) {
-    var C = window.IECalc, lq = p.liquiditaet || {}
-    var von = lq.startMonth || C.monatPlus(C.wertBasis(p), -6)
-    var bis = C.monatPlus(von, (lq.monthCount || 120) - 1), out = []
-    for (var m = von; m <= bis && out.length < 480; m = C.monatPlus(m, 1)) out.push(m)
+    if (p.adm) return admMonate()
+    var C = window.IECalc, z = C.planZeitraum(p), out = []
+    for (var i = 0; i < z.count; i++) out.push(C.monatPlus(z.start, i))
     return out
   }
 
-  // ── Buchung → Zellen ──────────────────────────────────────────
-  function beitraege (b) {
-    var vz = b.betrag < 0 ? -1 : 1, t = teile(b.kategorie), a = b.aufteilung || {}, out = []
-    if (t && t[0].zelle) {
-      t.forEach(function (x) { if (Number(a[x.k])) out.push({ art: 'zelle', zeile: x.zelle, wert: vz * Number(a[x.k]) }) })
-      out.push({ art: 'summe', zeile: b.kategorie, wert: b.betrag })
-    } else {
-      out.push({ art: 'zelle', zeile: b.kategorie, wert: b.betrag })
+  // ── Buchungen → Tabellen (Aufbau in liq-buchungen.js) ─────────
+  // Vergleich ohne Rücksicht auf die Reihenfolge und auf leere Zeilen
+  function abdruck (o, felder) {
+    var f = function (x) {
+      if (!x || typeof x !== 'object') return x
+      var r = {}
+      Object.keys(x).sort().forEach(function (k) { var v = f(x[k]); if (v !== undefined && !(v && typeof v === 'object' && !Object.keys(v).length)) r[k] = v })
+      return r
     }
-    return out
+    return JSON.stringify(felder.map(function (k) { return f(o && o[k]) || {} }))
   }
+  var LQ_FELDER = ['cells', 'bankBuchungen', 'hausgeldTeile', 'importedCells', 'darlehen']
 
-  // Alle Zellen einer Immobilie in den genannten Monaten neu bestimmen
-  function zellenBerechnen (p, lq, monate) {
-    var soll = {}, hg = {}
-    buchungen.forEach(function (b) {
-      if (!zugeordnet(b) || String(b.immobilie_id) !== String(p.id) || !monate[b.monat]) return
-      beitraege(b).forEach(function (x) {
-        var k = x.zeile + '|' + b.monat
-        if (!soll[k]) soll[k] = { art: x.art, wert: 0 }
-        soll[k].wert = RUND(soll[k].wert + x.wert)
-      })
-      if (istHausgeld(b.kategorie) && b.aufteilung) {
-        var h = b.kategorie + '|' + b.monat, vz = b.betrag < 0 ? -1 : 1
-        if (!hg[h]) hg[h] = { umlegbar: 0, nicht: 0, ruecklage: 0 }
-        Object.keys(hg[h]).forEach(function (k) { hg[h][k] = RUND(hg[h][k] + vz * (Number(b.aufteilung[k]) || 0)) })
-      }
-      // Zeitraum und Anzahl der Darlehen bei Bedarf erweitern
-      var i = window.IECalc.monatDiff(b.monat, lq.startMonth)
-      if (i >= (lq.monthCount || 0)) lq.monthCount = i + 1
-      if (istDarlehen(b.kategorie)) {
-        var n = nr(b.kategorie, 'bankrate')
-        if (n > window.IECalc.darlehenAnzahl(lq)) { lq.darlehen = n; lq.darlehen2 = true }
-      }
-    })
-
-    var lesen = function (k, art) {
-      var t = k.split('|')
-      return art === 'summe' ? (lq.bankBuchungen[t[1]] || {})[t[0]] : (lq.cells[t[0]] || {})[t[1]]
-    }
-    var schreiben = function (k, art, v) {
-      var t = k.split('|'), ziel = art === 'summe' ? lq.bankBuchungen : lq.cells
-      var a = art === 'summe' ? t[1] : t[0], c = art === 'summe' ? t[0] : t[1]
-      if (!ziel[a]) ziel[a] = {}
-      if (v === undefined || v === null) delete ziel[a][c]
-      else ziel[a][c] = v
-    }
-
-    Object.keys(soll).forEach(function (k) {
-      var s = soll[k]
-      if (!lq.bankZellen[k]) {
-        var alt = lesen(k, s.art)
-        var ohnePlan = s.art === 'zelle' && lq.planWerte[k] === undefined
-        lq.bankZellen[k] = { art: s.art, v: alt === undefined ? null : alt, i: !!lq.importedCells[k], p: ohnePlan }
-        if (ohnePlan) lq.planWerte[k] = RUND(Number(alt) || 0)
-      }
-      schreiben(k, s.art, s.wert)
-      lq.importedCells[k] = true
-    })
-    // Zellen ohne Buchung zurück auf den Stand davor
-    Object.keys(lq.bankZellen).forEach(function (k) {
-      if (soll[k] || !monate[k.split('|')[1]]) return
-      var z = lq.bankZellen[k]
-      schreiben(k, z.art, z.v)
-      if (!z.i) delete lq.importedCells[k]
-      if (z.p) delete lq.planWerte[k]
-      delete lq.bankZellen[k]
-    })
-    Object.keys(lq.hausgeldTeile).forEach(function (k) { if (monate[k.split('|')[1]] && !hg[k]) delete lq.hausgeldTeile[k] })
-    Object.keys(hg).forEach(function (k) { lq.hausgeldTeile[k] = hg[k] })
-  }
-
-  // Betroffene Immobilien frisch laden, neu rechnen, speichern
-  async function planungSchreiben (betroffen, rechnen) {
-    var ids = Object.keys(betroffen)
+  // Tabellen der genannten Immobilien neu aufbauen und speichern
+  async function planungSchreiben (ids, admVorher) {
     for (var i = 0; i < ids.length; i++) {
       var p = immobilie(ids[i])
       if (!p) continue
+      if (p.adm) {
+        var a = JSON.parse(JSON.stringify(overview.administrativ || {}))
+        window.IECalc.umstellenAdm(a)
+        if (admVorher) admVorher(a)
+        window.IELiqBuchungen.aufbauenAdm(a)
+        var u = await sb.from('portfolio_overview').upsert({ user_id: currentUserId, administrativ: a }, { onConflict: 'user_id' })
+        if (u.error) throw u.error
+        overview.administrativ = a
+        continue
+      }
+      // Frisch laden: Kommentare können in der Tabelle geändert worden sein
       var r = await sb.from('portfolio').select('liquiditaet').eq('id', p.id).maybeSingle()
       if (r.error) throw r.error
       if (r.data) p.liquiditaet = r.data.liquiditaet || p.liquiditaet
       var lq = planung(p)
-      ;(rechnen || zellenBerechnen)(p, lq, betroffen[ids[i]])
+      window.IELiqBuchungen.aufbauen(p, lq)
       p.liquiditaet = lq
       var s = await sb.from('portfolio').update({ liquiditaet: lq }).eq('id', p.id)
       if (s.error) throw s.error
     }
     if (!ids.length) return
-    renderUebersicht(); renderLiquiditaet(); renderBuchungsstatus(); liqPropsKopfzeilen()
+    renderUebersicht(); renderLiquiditaet(); renderAdministrativ(); renderBuchungsstatus(); liqPropsKopfzeilen()
     bnPunktSetzen(window.IEBenachrichtigungen ? window.IEBenachrichtigungen.sammeln(properties).length : 0)
     // Offene Tabellen der Immobilien holen sich die neuen Werte
     document.querySelectorAll('#liqProps .lp-prop').forEach(function (d) {
@@ -217,12 +169,10 @@
         var betroffen = {}
         liste.forEach(function (x, j) {
           [alt[j], x.b].forEach(function (z) {
-            if (z.ignoriert || !z.immobilie_id || !z.kategorie || !z.monat) return
-            if (!betroffen[z.immobilie_id]) betroffen[z.immobilie_id] = {}
-            betroffen[z.immobilie_id][z.monat] = true
+            if (!z.ignoriert && z.immobilie_id && z.kategorie && z.monat) betroffen[z.immobilie_id] = true
           })
         })
-        await planungSchreiben(betroffen)
+        await planungSchreiben(Object.keys(betroffen))
         anzeige('✓ Gespeichert', 'saved', 2500)
       } catch (e) {
         console.error('Zuordnung speichern:', e)
@@ -249,10 +199,12 @@
   }
 
   // ── Monat und Aufteilung vorbelegen ───────────────────────────
-  // Geplanter Betrag einer Zeile (vor der Buchung)
+  // Anhaltspunkt für die Aufteilung: importierter Tilgungsplan, sonst die früher
+  // in der Tabelle erfassten Werte dieses Monats
   function plan (p, zeile, m) {
-    var lq = p.liquiditaet || {}, k = zeile + '|' + m
-    var w = lq.planWerte && lq.planWerte[k] !== undefined ? lq.planWerte[k] : ((lq.cells || {})[zeile] || {})[m]
+    var lq = p.liquiditaet || {}, a = lq.archiv || {}, tp = (lq.tilgungsplan || {})[zeile] || {}
+    var w = tp[m] !== undefined ? tp[m] : (a.planWerte || {})[zeile + '|' + m]
+    if (w === undefined) w = ((a.cells || {})[zeile] || {})[m]
     return RUND(Number(w) || 0)
   }
   function schonGebucht (propId, kat, m, ausser) {
@@ -270,7 +222,7 @@
   }
 
   // Aufteilung vorbelegen: wie bei der letzten gleich hohen Buchung, sonst aus
-  // der Planung des Monats. Passt die Planung nicht zum Betrag → „pruefen".
+  // Tilgungsplan bzw. früheren Werten. Passen sie nicht zum Betrag → „pruefen".
   function aufteilungFuer (b, propId, kat, m) {
     var t = teile(kat), p = immobilie(propId), abs = Math.abs(b.betrag)
     if (!t || !p) return null
@@ -306,7 +258,6 @@
     var p = immobilie(propId)
     if (!p || !kat) return null
     var m = monat || monatFuer(b, propId, kat)
-    if (m < planungsMonate(p)[0]) return { fehlt: 'Der Monat liegt vor dem Beginn der Planung dieser Immobilie – bitte einen Monat wählen.' }
     var a = aufteilung || aufteilungFuer(b, propId, kat, m)
     if (!a && aufteilungNoetig(kat)) return { fehlt: 'Bitte den Betrag aufteilen.', monat: m }
     return { neu: { immobilie_id: String(propId), kategorie: kat, monat: m, aufteilung: a, ignoriert: false } }
@@ -325,18 +276,17 @@
 
   function unterzeile (b, s) {
     if (s.art === 'offen' && s.immobilie_id && s.kategorie) {
-      return '<button type="button" class="bk-teil" data-tun="details"><b>Angaben ergänzen</b></button>'
+      return '<button type="button" class="bk-split offen" data-tun="details"><b>' + (teile(s.kategorie) ? 'Aufteilen' : 'Angaben ergänzen') + '</b></button>'
     }
     if (!zugeordnet(b)) return ''
-    var out = []
-    if (b.monat !== b.datum.slice(0, 7)) out.push('für ' + esc(monatName(b.monat)))
-    var t = teile(b.kategorie), a = b.aufteilung
-    if (t && a) out.push(t.filter(function (x) { return Number(a[x.k]) }).map(function (x) {
-      return esc(x.kurz || x.l) + ' ' + zahl(a[x.k])
-    }).join(' · '))
-    if (t && a && a.pruefen) out.push('<b>Aufteilung prüfen</b>')
-    if (t && !a) out.push('<b>Aufteilung ergänzen</b>')
-    return out.length ? '<button type="button" class="bk-teil" data-tun="details">' + out.join(' · ') + '</button>' : ''
+    var monat = b.monat !== b.datum.slice(0, 7) ? '<button type="button" class="bk-teil" data-tun="details">für ' + esc(monatName(b.monat)) + '</button>' : ''
+    var t = teileAnzeige(b.kategorie), a = b.aufteilung
+    if (!t) return monat
+    var text = a ? t.filter(function (x) { return Number(a[x.k]) }).map(function (x) {
+      return '<span>' + esc(x.kurz || x.l) + ' <i>' + zahl(a[x.k]) + '</i></span>'
+    }).join('') : ''
+    return monat + '<button type="button" class="bk-split' + (!a || a.pruefen ? ' offen' : '') + '" data-tun="details" title="Aufteilung ändern">' + text +
+      '<b>' + (!a ? 'Aufteilen' : a.pruefen ? 'Bitte prüfen' : 'Ändern') + '</b></button>'
   }
   function zahl (n) { return Number(n || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
   function option (w, l, an) { return '<option value="' + esc(w) + '"' + (an ? ' selected' : '') + '>' + esc(l) + '</option>' }
@@ -344,7 +294,7 @@
   function zeileHtml (b, liste) {
     var s = stand(b), aus = s.art === 'aus'
     var immo = option('', '– Immobilie –', !aus && !s.immobilie_id) + option('__aus', 'Nicht zuordnen', aus) +
-      properties.map(function (p) { return option(p.id, p.bezeichnung || 'Immobilie', String(p.id) === String(s.immobilie_id)) }).join('')
+      properties.concat([ADM]).map(function (p) { return option(p.id, p.bezeichnung || 'Immobilie', String(p.id) === String(s.immobilie_id)) }).join('')
     var kat = option('', '– Kategorie –', !s.kategorie) +
       kategorien(s.immobilie_id).map(function (k) { return option(k[0], k[1], k[0] === s.kategorie) }).join('')
     var auf = offeneId === b.id && offeneListe === liste
@@ -367,50 +317,73 @@
     var e = entwurf[b.id] || {}, p = immobilie(s.immobilie_id), kat = s.kategorie
     var m = e.monat || b.monat || (p && kat ? monatFuer(b, p.id, kat) : b.datum.slice(0, 7))
     var a = e.aufteilung || (zugeordnet(b) ? b.aufteilung : null) || (p && kat ? aufteilungFuer(b, p.id, kat, m) : null) || {}
-    var t = p && kat ? teile(kat) : null, h = ''
-    if (b.zweck) h += '<p class="bk-voll">' + esc(b.zweck) + '</p>'
-    if (e.fehlt) h += '<p class="bk-fehlt">' + esc(e.fehlt) + '</p>'
+    var t = p && kat ? teileAnzeige(kat) : null, h = ''
+    if (b.zweck && !t) h += '<p class="bk-voll">' + esc(b.zweck) + '</p>'
     if (p && kat) {
       var monate = planungsMonate(p)
       if (monate.indexOf(m) === -1) monate = [m].concat(monate)
-      h += '<div class="bk-felder"><label>Monat<select class="bk-sel" data-det="monat">' +
-        monate.map(function (x) { return option(x, monatName(x), x === m) }).join('') + '</select></label>'
-      if (t) t.forEach(function (x) {
-        h += '<label>' + esc(x.l) + '<input class="bk-sel bk-betrag" data-det="' + x.k + '" inputmode="decimal" placeholder="0,00" value="' +
-          (a[x.k] === undefined ? '' : zahl(a[x.k])) + '" /></label>'
-      })
-      h += '</div><div class="bk-actions"><button type="button" class="bk-btn-primary" data-tun="speichern">Speichern</button>' +
-        (zugeordnet(b) ? '<button type="button" class="bk-btn" data-tun="aufheben">Zuordnung aufheben</button>' : '') +
-        '<span class="bk-note" data-hinweis></span></div>'
+      // Alles in einer Zeile: Teilbeträge, Monat, Speichern
+      h += '<div class="bk-auft">' + (t ? '<div class="bk-auft-t">' + (kat === 'miete' ? 'Miete' : istDarlehen(kat) ? 'Darlehensrate' : 'Hausgeld') +
+        ' von ' + zahl(Math.abs(b.betrag)) + ' € aufteilen</div>' : '') + '<div class="bk-felder">' +
+        (t || []).map(function (x) {
+          return '<label>' + esc(x.l) + '<input class="bk-sel bk-betrag" data-det="' + x.k + '" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' +
+            (a[x.k] === undefined ? '' : zahl(a[x.k])) + '" /></label>'
+        }).join('') +
+        '<label>Gilt für Monat<select class="bk-sel" data-det="monat">' +
+        monate.map(function (x) { return option(x, monatName(x), x === m) }).join('') + '</select></label>' +
+        '<button type="button" class="bk-btn-primary" data-tun="speichern">Speichern</button></div>' +
+        '<div class="bk-fuss">' + (t ? '<span class="bk-rest" data-rest></span>' : '') + '<span class="bk-note" data-hinweis></span>' +
+        (zugeordnet(b) ? '<button type="button" class="bk-teil" data-tun="aufheben">Zuordnung aufheben</button>' : '') + '</div></div>'
     } else if (!b.ignoriert && !b.zweck) h += '<p class="bk-voll">Bitte Immobilie und Kategorie wählen.</p>'
-    return '<tr class="bk-det" data-fuer="' + b.id + '"><td colspan="6">' + h + '</td></tr>'
+    return '<tr class="bk-det" data-fuer="' + b.id + '" data-kontext="' + esc([b.id, s.immobilie_id, kat].join('|')) + '"><td colspan="6">' + h + '</td></tr>'
   }
 
   function tabelle (liste, name) {
-    return '<div class="bk-table-wrap"><table class="bk-table bk-buch"><thead><tr><th>Datum</th><th>Buchung</th><th class="ta-r">Betrag</th>' +
+    var mehr = sichtbar[name] > SEITE && liste.length > SEITE
+    return '<div class="bk-table-wrap' + (mehr ? ' bk-rolle' : '') + '"><table class="bk-table bk-buch"><thead><tr><th>Datum</th><th>Buchung</th><th class="ta-r">Betrag</th>' +
       '<th>Immobilie</th><th>Kategorie</th><th></th></tr></thead><tbody>' +
       liste.slice(0, sichtbar[name]).map(function (b) { return zeileHtml(b, name) }).join('') + '</tbody></table></div>' +
-      (liste.length > sichtbar[name] ? '<button type="button" class="bk-btn bk-weitere" data-weitere>Weitere anzeigen (' + (liste.length - sichtbar[name]) + ')</button>' : '')
+      (liste.length > SEITE ? '<button type="button" class="bk-btn bk-weitere" data-weitere>' +
+        (mehr ? 'Weniger anzeigen' : 'Weitere anzeigen (' + (liste.length - SEITE) + ')') + '</button>' : '')
   }
 
-  // Filter über „Alle Buchungen": Immobilie und/oder Kategorie
+  // Filter über „Zugeordnete Buchungen": Immobilie und/oder Kategorie
   function gefiltert () {
-    if (!filter.immobilie_id && !filter.kategorie) return buchungen
     return buchungen.filter(function (b) {
-      return (!filter.immobilie_id || String(b.immobilie_id) === filter.immobilie_id) && (!filter.kategorie || b.kategorie === filter.kategorie) ||
-        (b.id === offeneId && offeneListe === 'alle')     // gerade geöffnete Buchung nicht wegziehen
+      if (offen(b)) return false
+      if (filter.immobilie_id === '__aus') return b.ignoriert
+      return (!filter.immobilie_id || String(b.immobilie_id) === filter.immobilie_id) && (!filter.kategorie || b.kategorie === filter.kategorie)
     })
   }
-  function filterHtml (n) {
+  // Ohne gewählte Immobilie: alle Kategorien, auch die nur in „Administrativ" vorkommen
+  function filterKategorien () {
+    if (filter.immobilie_id === '__aus') return []
+    if (filter.immobilie_id) return kategorien(filter.immobilie_id)
     // Weitere Hausgelder anbieten, sobald eine Immobilie sie hat
     var meiste = properties.slice().sort(function (a, b) { return window.IECalc.hausgeldAnzahl(b) - window.IECalc.hausgeldAnzahl(a) })[0]
+    var l = kategorien(meiste && meiste.id)
+    return l.concat(kategorien(ADM.id).filter(function (k) { return !l.some(function (x) { return x[0] === k[0] }) })
+      .map(function (k) { return [k[0], k[1] + ' (Administrativ)'] }))
+  }
+  function filterHtml (n, gesamt) {
     var aktiv = filter.immobilie_id || filter.kategorie
     return '<div class="bk-filter"><select class="bk-sel" data-filter="immobilie_id" aria-label="Nach Immobilie filtern">' +
       option('', 'Alle Immobilien', !filter.immobilie_id) +
-      properties.map(function (p) { return option(p.id, p.bezeichnung || 'Immobilie', String(p.id) === filter.immobilie_id) }).join('') + '</select>' +
+      properties.concat([ADM]).map(function (p) { return option(p.id, p.bezeichnung || 'Immobilie', String(p.id) === filter.immobilie_id) }).join('') +
+      option('__aus', 'Nicht zuordnen', filter.immobilie_id === '__aus') + '</select>' +
       '<select class="bk-sel" data-filter="kategorie" aria-label="Nach Kategorie filtern">' + option('', 'Alle Kategorien', !filter.kategorie) +
-      kategorien(meiste && meiste.id).map(function (k) { return option(k[0], k[1], k[0] === filter.kategorie) }).join('') + '</select>' +
-      (aktiv ? '<span>' + n + ' von ' + buchungen.length + '</span><button type="button" class="bk-teil" data-filterweg>Zurücksetzen</button>' : '') + '</div>'
+      filterKategorien().map(function (k) { return option(k[0], k[1], k[0] === filter.kategorie) }).join('') + '</select>' +
+      (aktiv ? '<span>' + n + ' von ' + gesamt + '</span><button type="button" class="bk-teil" data-filterweg>Zurücksetzen</button>' : '') + '</div>'
+  }
+
+  // Beim Scrollen ans Ende die nächsten Zeilen anhängen
+  function nachladen (w) {
+    var name = w.closest('[data-liste]').dataset.liste
+    var liste = name === 'offen' ? buchungen.filter(offen) : gefiltert()
+    if (sichtbar[name] >= liste.length || w.scrollTop + w.clientHeight < w.scrollHeight - 200) return
+    w.querySelector('tbody').insertAdjacentHTML('beforeend',
+      liste.slice(sichtbar[name], sichtbar[name] + NACHLADEN).map(function (b) { return zeileHtml(b, name) }).join(''))
+    sichtbar[name] += NACHLADEN
   }
 
   function zeichnen () {
@@ -423,6 +396,16 @@
 
     if (!konten.length) { z.innerHTML = ''; return }
     if (!buchungen.length) { z.innerHTML = laeuft ? '' : '<div class="ov-empty">Noch keine Buchungen.</div>'; return }
+    // Angefangene Eingaben in der Aufteilung behalten (gespeichert wird nebenher)
+    var det = z.querySelector('tr.bk-det'), eingabe = null
+    if (det) {
+      eingabe = { k: det.dataset.kontext, w: {}, f: det.contains(a) && a.dataset.det }
+      det.querySelectorAll('[data-det]').forEach(function (x) { eingabe.w[x.dataset.det] = x.value })
+      if (eingabe.f && a.setSelectionRange) eingabe.s = [a.selectionStart, a.selectionEnd]
+    }
+    // Scrollposition der Listen behalten
+    var rollen = {}
+    z.querySelectorAll('.bk-rolle').forEach(function (w) { rollen[w.closest('[data-liste]').dataset.liste] = [w.scrollTop, w.scrollLeft] })
     var lOffen = buchungen.filter(offen), lAlle = gefiltert()
 
     z.innerHTML =
@@ -432,8 +415,19 @@
         '<div class="lp-frame-wrap"><div class="lp-body">' +
         (lOffen.length ? tabelle(lOffen, 'offen') : '<div class="ov-empty">Alle Buchungen sind zugeordnet.</div>') +
         '</div></div></details>' +
-      '<div class="bk-kopf"><div class="bk-titel">Alle Buchungen</div>' + filterHtml(lAlle.length) + '</div>' +
-      '<div data-liste="alle">' + (lAlle.length ? tabelle(lAlle, 'alle') : '<div class="ov-empty">Keine passenden Buchungen.</div>') + '</div>'
+      '<div class="bk-kopf"><div class="bk-titel">Zugeordnete Buchungen</div>' + filterHtml(lAlle.length, buchungen.length - lOffen.length) + '</div>' +
+      '<div data-liste="alle">' + (lAlle.length ? tabelle(lAlle, 'alle') : '<div class="ov-empty">' + (filter.immobilie_id || filter.kategorie ? 'Keine passenden Buchungen.' : 'Noch keine Buchung zugeordnet.') + '</div>') + '</div>'
+    Object.keys(rollen).forEach(function (n) {
+      var w = z.querySelector('[data-liste="' + n + '"] .bk-rolle')
+      if (w) { w.scrollTop = rollen[n][0]; w.scrollLeft = rollen[n][1] }
+    })
+    var neuDet = z.querySelector('tr.bk-det')
+    if (eingabe && neuDet && neuDet.dataset.kontext === eingabe.k) {
+      neuDet.querySelectorAll('[data-det]').forEach(function (x) { if (eingabe.w[x.dataset.det] !== undefined) x.value = eingabe.w[x.dataset.det] })
+      var fe = eingabe.f && neuDet.querySelector('[data-det="' + eingabe.f + '"]')
+      if (fe) { fe.focus({ preventScroll: true }); if (eingabe.s && fe.setSelectionRange) fe.setSelectionRange(eingabe.s[0], eingabe.s[1]) }
+    }
+    z.querySelectorAll('tr.bk-det').forEach(function (tr) { restZeigen(tr, finde(tr.dataset.fuer)) })
     if (fokus) { var f = z.querySelector(fokus); if (f) f.focus({ preventScroll: true }) }
   }
 
@@ -456,13 +450,44 @@
       entwurf[b.id] = { immobilie_id: prop, kategorie: kat }
       return zeichnen()
     }
-    var f = fertig(b, prop, kat, zugeordnet(b) && kat === b.kategorie ? b.monat : null)
-    if (f.neu) return speichern([{ b: b, neu: f.neu }])
-    // Es fehlt noch etwas: Details öffnen
-    speichern([{ b: b, neu: { immobilie_id: String(prop), kategorie: kat, monat: null, aufteilung: null, ignoriert: false } }])
-    entwurf[b.id] = { immobilie_id: prop, kategorie: kat, monat: f.monat, fehlt: f.fehlt }
-    offeneId = b.id; offeneListe = liste
+    var war = zugeordnet(b), f = fertig(b, prop, kat, war && kat === b.kategorie ? b.monat : null)
+    if (!teile(kat)) return speichern([{ b: b, neu: f.neu }])
+    // Miete, Darlehen, Hausgeld: die Aufteilung klappt direkt unter der Buchung auf
+    if (war && f.neu) {
+      offeneId = b.id; offeneListe = liste
+      speichern([{ b: b, neu: f.neu }])
+    } else {
+      speichern([{ b: b, neu: { immobilie_id: String(prop), kategorie: kat, monat: null, aufteilung: null, ignoriert: false } }])
+      entwurf[b.id] = { immobilie_id: prop, kategorie: kat, monat: f.neu ? f.neu.monat : f.monat, aufteilung: f.neu ? f.neu.aufteilung : null }
+      // Noch nicht gespeichert, steht also bei den nicht zugeordneten
+      offeneId = b.id; offeneListe = 'offen'; offenAuf = true
+      zeichnen()
+    }
+    zeigeOffene(war)
+  }
+
+  // Geöffnete Buchung ins Bild holen und das erste Feld anwählen
+  function zeigeOffene (scrollen) {
+    var tr = el('bkListe').querySelector('[data-liste="' + offeneListe + '"] tr.bk-det[data-fuer="' + offeneId + '"]')
+    if (!tr) return
+    if (scrollen) tr.previousElementSibling.scrollIntoView({ block: 'center' })
+    else tr.scrollIntoView({ block: 'nearest' })
+    var f = tr.querySelector('.bk-betrag')
+    if (f && window.matchMedia('(hover: hover)').matches) { f.focus({ preventScroll: true }); f.select() }
+  }
+
+  // Von außen (Klick auf eine Zahl in den Tabellen): Buchung mit Aufteilung öffnen
+  function oeffnen (id) {
+    var b = finde(id)
+    if (!b) return
+    filter = { immobilie_id: '', kategorie: '' }
+    offeneId = b.id; offeneListe = offen(b) ? 'offen' : 'alle'
+    if (offen(b)) offenAuf = true
+    var liste = offen(b) ? buchungen.filter(offen) : gefiltert()
+    var i = liste.indexOf(b)
+    if (i >= sichtbar[offeneListe]) sichtbar[offeneListe] = Math.max(NACHLADEN, i + 5)
     zeichnen()
+    zeigeOffene(true)
   }
 
   function lesen (s) {
@@ -491,7 +516,20 @@
     var andere = t.reduce(function (s, x) { return x.k === ausgleich ? s : s + (lesen(feld(x.k).value) || 0) }, 0)
     var r = RUND(abs - andere)
     if (r >= 0) feld(ausgleich).value = zahl(r)
-    hinweis(tr, r < 0 ? 'Die Teile sind zusammen höher als der Betrag.' : '')
+    hinweis(tr, '')
+  }
+  function restZeigen (tr, b) {
+    var r = tr.querySelector('[data-rest]')
+    if (!r) return
+    var t = teile(stand(b).kategorie), werte = t.map(function (x) { return lesen(tr.querySelector('[data-det="' + x.k + '"]').value) })
+    var leer = werte.every(function (w) { return w === null })
+    var rest = RUND(Math.abs(b.betrag) - werte.reduce(function (s, w) { return s + (w || 0) }, 0))
+    var falsch = werte.some(function (w) { return w !== null && isNaN(w) })
+    var ok = !falsch && Math.abs(rest) < 0.005
+    r.className = 'bk-rest' + (ok ? ' ok' : leer ? '' : ' err')
+    r.textContent = falsch ? 'Bitte nur Zahlen eintragen, z. B. 150,00.' : ok ? '✓ Vollständig aufgeteilt'
+      : leer ? (t.length > 2 ? 'Kann auch leer bleiben.' : 'Einen Betrag eintragen – der andere ergänzt sich.')
+      : rest > 0 ? 'Noch ' + zahl(rest) + ' € offen' : zahl(-rest) + ' € zu viel'
   }
   function hinweis (tr, text) { var h = tr.querySelector('[data-hinweis]'); if (h) h.textContent = text }
 
@@ -511,7 +549,6 @@
         t.forEach(function (x, i) { a[x.k] = werte[i] || 0 })
       }
     }
-    if (m < planungsMonate(immobilie(s.immobilie_id))[0]) return hinweis(tr, 'Der Monat liegt vor dem Beginn der Planung dieser Immobilie.')
     offeneId = null
     speichern([{ b: b, neu: { immobilie_id: String(s.immobilie_id), kategorie: s.kategorie, monat: m, aufteilung: a, ignoriert: false } }])
   }
@@ -519,6 +556,7 @@
   function listeVerdrahten () {
     var z = el('bkListe')
     var wo = function (e) { var l = e.target.closest('[data-liste]'); return l ? l.dataset.liste : 'alle' }
+    z.addEventListener('scroll', function (e) { if (e.target.classList && e.target.classList.contains('bk-rolle')) nachladen(e.target) }, true)
     // „toggle" steigt nicht auf, deshalb in der Fangphase
     z.addEventListener('toggle', function (e) {
       if (!e.target.classList.contains('bk-offenbox') || offenAuf === e.target.open) return
@@ -528,6 +566,7 @@
     z.addEventListener('change', function (e) {
       if (e.target.dataset.filter) {
         filter[e.target.dataset.filter] = e.target.value
+        if (!filterKategorien().some(function (k) { return k[0] === filter.kategorie })) filter.kategorie = ''
         sichtbar.alle = SEITE
         if (offeneListe === 'alle') offeneId = null
         return zeichnen()
@@ -540,9 +579,16 @@
         if (zugeordnet(b) && b.aufteilung && !istDarlehen(s.kategorie)) return
         var a = aufteilungFuer(b, s.immobilie_id, s.kategorie, e.target.value)
         if (a) teile(s.kategorie).forEach(function (x) { tr.querySelector('[data-det="' + x.k + '"]').value = zahl(a[x.k]) })
+        restZeigen(tr, b)
         return
       }
-      if (e.target.dataset.det) teilGeaendert(tr, finde(tr.dataset.fuer), e.target.dataset.det)
+      if (e.target.dataset.det) {
+        teilGeaendert(tr, finde(tr.dataset.fuer), e.target.dataset.det)
+        restZeigen(tr, finde(tr.dataset.fuer))
+      }
+    })
+    z.addEventListener('input', function (e) {
+      if (e.target.classList.contains('bk-betrag')) { var tr = e.target.closest('tr'); restZeigen(tr, finde(tr.dataset.fuer)) }
     })
     z.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || !e.target.classList.contains('bk-betrag')) return
@@ -554,11 +600,12 @@
       var k = e.target.closest('button')
       if (!k) return
       if (k.dataset.filterweg !== undefined) { filter = { immobilie_id: '', kategorie: '' }; sichtbar.alle = SEITE; return zeichnen() }
-      if (k.dataset.weitere !== undefined) { sichtbar[wo(e)] += 50; return zeichnen() }
+      if (k.dataset.weitere !== undefined) { sichtbar[wo(e)] = sichtbar[wo(e)] > SEITE ? SEITE : NACHLADEN; return zeichnen() }
       var tr = k.closest('tr'), b = finde(tr.dataset.id || tr.dataset.fuer)
       if (k.dataset.tun === 'details') {
         var zu = offeneId === b.id && offeneListe === wo(e)
         offeneId = zu ? null : b.id; offeneListe = wo(e); zeichnen()
+        if (!zu) zeigeOffene(false)
       }
       if (k.dataset.tun === 'speichern') detailsSpeichern(tr, b)
       if (k.dataset.tun === 'aufheben') {
@@ -615,21 +662,24 @@
     }
     konten = k.data
     buchungen = alle.map(function (b) { b.betrag = Number(b.betrag); return b })
+    window.IELiqBuchungen.setzen(buchungen)
     kontenZeichnen(); zeichnen()
   }
 
-  // Fehlt eine zugeordnete Buchung in der Planung (abgebrochenes Speichern,
-  // gleichzeitig geänderte Tabelle), wird sie nachgetragen.
+  // Tabellen und Buchungen müssen übereinstimmen. Weicht etwas ab (Umstellung,
+  // abgebrochenes Speichern), wird die Tabelle aus den Buchungen neu aufgebaut.
   async function abgleichen () {
-    var betroffen = {}
-    buchungen.forEach(function (b) {
-      if (!zugeordnet(b)) return
-      var z = (immobilie(b.immobilie_id).liquiditaet || {}).bankZellen || {}
-      if (beitraege(b).every(function (x) { return z[x.zeile + '|' + b.monat] })) return
-      if (!betroffen[b.immobilie_id]) betroffen[b.immobilie_id] = {}
-      betroffen[b.immobilie_id][b.monat] = true
-    })
-    if (Object.keys(betroffen).length) await planungSchreiben(betroffen)
+    if (!konten.length) return
+    var anders = properties.filter(function (p) {
+      var alt = p.liquiditaet || {}
+      var soll = { manuell: alt.manuell, archiv: alt.archiv, darlehenMin: alt.darlehenMin }
+      window.IELiqBuchungen.aufbauen(p, soll)
+      return !p.liquiditaet || abdruck(soll, LQ_FELDER) !== abdruck(p.liquiditaet, LQ_FELDER)
+    }).map(function (p) { return String(p.id) })
+    var a = { manuell: (overview.administrativ || {}).manuell }, f = ADM_ZEILEN.map(function (z) { return z.key })
+    window.IELiqBuchungen.aufbauenAdm(a)
+    if (abdruck(a, f) !== abdruck(overview.administrativ, f)) anders.push(ADM.id)
+    if (anders.length) await planungSchreiben(anders)
   }
 
   async function abrufen (ids, nachFreigabe) {
@@ -654,22 +704,15 @@
   }
 
   async function trennen (k) {
-    if (!confirm(k.bank_name + (k.iban_ende ? ' •••• ' + k.iban_ende : '') + ' entfernen?\n\nDie Buchungsliste dieses Kontos wird gelöscht. Bereits zugeordnete Beträge bleiben in der Liquiditätsplanung stehen.')) return
+    if (!confirm(k.bank_name + (k.iban_ende ? ' •••• ' + k.iban_ende : '') + ' entfernen?\n\nAlle Buchungen dieses Kontos und ihre Zuordnungen werden gelöscht. Damit verschwinden auch ihre Zahlen aus den Tabellen (von Hand eingetragene bleiben). Ältere Buchungen kann die Bank später oft nicht mehr liefern.\n\nZum Verlängern des Zugriffs reicht „Freigabe erneuern“.')) return
     status('Wird entfernt …', 'busy')
     try {
       await warteschlange
       await rufen('trennen', { konto_id: k.id })
-      // Die Beträge bleiben, sind aber nicht mehr an Buchungen gebunden
-      var betroffen = {}
-      buchungen.forEach(function (b) {
-        if (b.konto_id !== k.id || !zugeordnet(b)) return
-        if (!betroffen[b.immobilie_id]) betroffen[b.immobilie_id] = {}
-        beitraege(b).forEach(function (x) { betroffen[b.immobilie_id][x.zeile + '|' + b.monat] = true })
-      })
-      await planungSchreiben(betroffen, function (p, lq, zellen) {
-        Object.keys(zellen).forEach(function (z) { delete lq.bankZellen[z] })
-      })
+      var ids = {}
+      buchungen.forEach(function (b) { if (b.konto_id === k.id && zugeordnet(b)) ids[b.immobilie_id] = true })
       await laden()
+      await planungSchreiben(Object.keys(ids))
       status('Bankkonto entfernt.', 'ok')
     } catch (e) { status(e.message || 'Das Konto konnte nicht entfernt werden.', 'err') }
   }
@@ -746,7 +789,7 @@
     }
     kontenZeichnen()
     if (!frei) return konten.length ? null : status('Die Bankanbindung ist für dieses Konto nicht freigeschaltet.')
-    abgleichen().catch(function (e) { console.error('Abgleich:', e) })
+    warteschlange = warteschlange.then(abgleichen).catch(function (e) { console.error('Abgleich:', e) })
 
     if (zurueck && zurueck.error) return status('Die Freigabe bei der Bank wurde abgebrochen.', 'err')
     if (zurueck && zurueck.code) {
@@ -765,5 +808,18 @@
     if (alt.length) abrufen(alt.map(function (k) { return k.id }))
   }
 
-  window.IEBank = { zeigen: zeigen }
+  // Werte in der Tabelle „Administrativ" von Hand setzen (reiht sich ein)
+  function admEintragen (monat, werte) {
+    var lauf = warteschlange.then(function () {
+      return planungSchreiben([ADM.id], function (a) { window.IELiqBuchungen.eintragen(a, monat, werte) })
+    })
+    warteschlange = lauf.catch(function () {})
+    return lauf
+  }
+
+  window.IEBank = {
+    zeigen: zeigen, admEintragen: admEintragen, oeffnen: oeffnen,
+    // Nach Änderungen in der eingebetteten Tabelle: passt noch alles zusammen?
+    pruefen: function () { if (gestartet && frei) warteschlange = warteschlange.then(abgleichen).catch(function (e) { console.error('Abgleich:', e) }) },
+  }
 })()

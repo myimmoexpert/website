@@ -145,7 +145,7 @@
     var C = window.IECalc
     var m = C.jetztMonat()
     return (props || []).map(function (p) {
-      var t = C.cfTeile(p, m)
+      var t = C.cfTeile(p, C.kennzahlMonat())
       var basis = C.aktuellerWert(p) || C.kaufpreis(p)
       // Nur echte Mieteinnahmen: Nettokaltmiete und weitere Mieteinnahmen.
       // Die Nebenkostenvorauszahlung ist ein durchlaufender Posten.
@@ -216,7 +216,7 @@
   function aufbauen (container, props) {
     if (!container || !window.IECalc || !window.IEChart) return
     var C = window.IECalc, F = window.IEChart.farben, K = window.IEChart
-    var monat = C.jetztMonat()
+    var monat = C.kennzahlMonat()   // letzter abgeschlossener Monat
     var jahre = zehnJahre(props)
 
     var vorschauCf = cfSchritte(props, monat)

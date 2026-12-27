@@ -482,7 +482,7 @@
           </div>
         </div>
         <p class="set-note">
-          <strong>Miete, Hausgeld und Bankrate</strong> tragen Sie nicht hier ein, sondern im Bereich
+          <strong>Miete, Hausgeld und Bankrate</strong> kommen aus den zugeordneten Bankbuchungen im Bereich
           <strong>Liquiditätsplanung</strong>.
         </p>
       </div>
@@ -620,6 +620,9 @@
       const grid = document.getElementById('tileGrid')
       grid.innerHTML = ''
 
+      // Tabellen enthalten nur noch zugeordnete Bankbuchungen
+      ;(data || []).forEach(p => { if (window.IECalc) window.IECalc.umstellen(p.liquiditaet) })
+
       if (!error && data && data.length > 0) {
         await loadBildUrls(data)
         // Kennzahlen je Immobilie aus der Liqui-Planung (wie im Übersicht-Tab)
@@ -629,7 +632,7 @@
         const totalMiete = stats.reduce((s, st) => s + st.nkm, 0)
         const totalCf    = stats.reduce((s, st) => s + st.cf, 0)
         // Empfohlene Liquidität = alle Hausgeldzahlungen und alle Darlehensraten
-        // des laufenden Monats über alle Immobilien
+        // des letzten abgeschlossenen Monats über alle Immobilien
         const totalLiq   = Math.abs(stats.reduce((s, st) => s + st.hausgeld + st.bankrate, 0))
         document.getElementById('sumAnzahl').textContent    = data.length
         PW_DATA = { rows: data, stats: stats }
@@ -716,7 +719,7 @@
         // Kauffaktor je Immobilie: Kaufpreis ÷ zwölf erste Monatsnettokaltmieten
         const kf = window.IECalc.kaufFaktor ? window.IECalc.kaufFaktor(p) : 0
         if (kf > 0) faktoren.push(kf)
-        const t = window.IECalc.cfTeile(p, m)
+        const t = window.IECalc.cfTeile(p, window.IECalc.kennzahlMonat())
         miete += t.miete + t.weitereMiete
         hausgeld += t.hausgeld
         bankrate += t.bankrate
@@ -772,7 +775,7 @@
             t: 'Je Immobilie: Kaufpreis ÷ zwölf erste erfasste Monatsnettokaltmieten, beides aus der Liquiditätsplanung. Hier der Mittelwert über '
                + faktoren.length + (faktoren.length === 1 ? ' Immobilie.' : ' Immobilien.') },
         ], 'kcVermoegen', true) +
-        gruppe('Monatliche Einnahmen und Ausgaben', [
+        gruppe('Einnahmen und Ausgaben im ' + window.IECharts.monatName(window.IECalc.kennzahlMonat(), true), [
           { l: 'Mieteinnahmen', v: formatEur(miete), c: 'green' },
           { l: 'Hausgeld',      v: formatEur(hausgeld) },
           { l: 'Bankrate',      v: formatEur(bankrate) },
@@ -869,7 +872,7 @@
       const C = window.IECalc
       if (!C) return { kaufpreis: p.kaufpreis || 0, nkm: p.kaltmiete || 0, cf: 0, hausgeld: 0, bankrate: 0, zins: 0, tilgung: 0 }
       const m = C.jetztMonat()
-      const t = C.cfTeile(p, m)
+      const t = C.cfTeile(p, C.kennzahlMonat())   // letzter abgeschlossener Monat
       return {
         kaufpreis: C.kaufpreis(p) || p.kaufpreis || 0,
         nkm: C.nkmBis(p, m) || p.kaltmiete || 0,

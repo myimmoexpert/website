@@ -238,6 +238,9 @@
     .liq-table th.liq-now { color: var(--gold); background: rgba(211,172,95,0.12); }
     .liq-table td.liq-now { background: rgba(211,172,95,0.05); }
     .liq-cell { width: 100px; background: transparent; border: none; color: var(--white); font-family: inherit; font-size: 0.8rem; text-align: right; padding: 8px 12px; outline: none; }
+    span.liq-cell, button.liq-cell { display: block; box-sizing: border-box; min-width: 100px; width: 100%; min-height: 32px; line-height: 16px; }
+    button.liq-cell { cursor: pointer; }
+    button.liq-cell:hover, button.liq-cell:focus-visible { background: rgba(211,172,95,0.1); }
     .liq-cell:focus { background: rgba(211,172,95,0.08); }
     .liq-cell.calc { color: #475569; }
     .liq-cell[readonly] { cursor: default; }
@@ -982,9 +985,8 @@
     <div class="tab-content" style="max-width:1400px;">
 
       <div class="liq-controls">
-        <button class="liq-btn" onclick="liqOpenImport()">⤒ Tilgungsplan importieren</button>
-        <button class="liq-btn" id="liqD2Btn" onclick="liqDarlehenHinzufuegen()">+ Weiteres Darlehen</button>
-        <button class="liq-btn" id="liqD2Weg" onclick="liqDarlehenEntfernen()" hidden>− Darlehen entfernen</button>
+        <button class="liq-btn" onclick="liqOpenImport()" title="Dient als Vorschlag für Zins und Tilgung beim Aufteilen der Buchungen">⤒ Tilgungsplan importieren</button>
+        <button class="liq-btn" id="liqDaBtn" onclick="liqDarlehenHinzufuegen()">+ Weiteres Darlehen</button>
         <button class="liq-btn" id="liqHgBtn" onclick="liqHausgeldHinzufuegen()">+ Weiteres Hausgeld</button>
         <button class="liq-btn" id="liqHgWeg" onclick="liqHausgeldEntfernen()" hidden>− Hausgeld entfernen</button>
         <input type="file" id="liqPdfInput" accept="application/pdf" style="display:none" onchange="liqImportPdf(this.files[0])" />
@@ -994,41 +996,11 @@
 
       <div class="liq-scroll" id="liqScroll"></div>
 
-      <!-- Einstieg: die wiederkehrenden Beträge einmal erfassen -->
-      <div class="liq-modal" id="liqStartModal">
-        <div class="liq-modal-box liq-start-box">
-          <h4>Liquiditätsplanung einrichten</h4>
-          <p>Diese Beträge gelten ab Übernahme für jeden Monat der Tabelle. Einzelne
-             Monate lassen sich danach direkt in der Tabelle überschreiben. Alles, was
-             Sie hier leer lassen, bleibt leer.</p>
-
-          <div class="liq-start-grid">
-            <label><span>Nettokaltmiete</span><input type="number" id="lsNkm" placeholder="0" min="0" step="any" /></label>
-            <label><span>Nebenkostenvorauszahlungen</span><input type="number" id="lsNk" placeholder="0" min="0" step="any" /></label>
-            <label><span>Weitere Mieteinnahmen</span><input type="number" id="lsWm" placeholder="0" min="0" step="any" /></label>
-            <label><span>Hausgeld</span><input type="number" id="lsHg" placeholder="0" min="0" step="any" /></label>
-            <label><span>Zins</span><input type="number" id="lsZins" placeholder="0" min="0" step="any" /></label>
-            <label><span>Tilgung</span><input type="number" id="lsTilg" placeholder="0" min="0" step="any" /></label>
-          </div>
-
-          <p class="liq-start-hint">
-            Zins und Tilgung müssen Sie nicht schätzen: Über
-            <strong>⤒ Tilgungsplan importieren</strong> lesen wir beides monatsgenau
-            aus dem PDF Ihrer Bank aus.
-          </p>
-
-          <div class="liq-start-actions">
-            <button class="liq-btn" onclick="liqStartSkip()">Später</button>
-            <button class="liq-btn liq-btn-prim" onclick="liqStartSave()">Übernehmen</button>
-          </div>
-        </div>
-      </div>
-
       <!-- Import-Modal -->
       <div class="liq-modal" id="liqImportModal" onclick="if(event.target===this)liqCloseImport()">
         <div class="liq-modal-box">
           <h4>Tilgungsplan importieren</h4>
-          <p>PDF deiner Bank hierher ziehen oder klicken zum Auswählen.<br />Zins und Tilgung werden automatisch erkannt und nach Bestätigung übernommen.<br /><strong>Scans müssen OCR-Scans sein</strong>, also durchsuchbare PDFs, in denen sich der Text markieren lässt.</p>
+          <p>PDF deiner Bank hierher ziehen oder klicken zum Auswählen.<br />Zins und Tilgung werden erkannt und beim Aufteilen der Darlehensbuchungen vorgeschlagen.<br /><strong>Scans müssen OCR-Scans sein</strong>, also durchsuchbare PDFs, in denen sich der Text markieren lässt.</p>
           <div class="liq-imp-dar" id="liqImportDarlehenWrap" hidden>
             <label for="liqImportDarlehen">Für welches Darlehen?</label>
             <select id="liqImportDarlehen"></select>
@@ -1232,7 +1204,7 @@
           </div>
         </div>
         <p class="set-note">
-          <strong>Miete, Hausgeld und Bankrate</strong> tragen Sie nicht hier ein, sondern im Bereich
+          <strong>Miete, Hausgeld und Bankrate</strong> kommen aus den zugeordneten Bankbuchungen im Bereich
           <strong>Liquiditätsplanung</strong>.
         </p>
       </div>
@@ -1259,6 +1231,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="portfolio-calc.js"></script>
+  <script src="liq-buchungen.js"></script>
   <script src="ie-benachrichtigungen.js"></script>
   <script src="ie-charts.js"></script>
   <script src="portfolio-charts.js"></script>
@@ -1322,8 +1295,7 @@
 
     // ════════════════════════════════════════
     // EINGEBETTET (Portfolio → Liquiditätsplanung)
-    // Meldet die benötigte Höhe an die Elternseite und öffnet beim
-    // ersten Mal den Einstiegsdialog wie beim Aufklappen des Bereichs.
+    // Meldet die benötigte Höhe an die Elternseite.
     // ════════════════════════════════════════
     function embedStart() {
       const nk = IE_EMBED === 'nebenkosten'
@@ -1340,7 +1312,7 @@
       new MutationObserver(melden).observe(pane, { subtree: true, attributes: true, attributeFilter: ['class'] })
       melden()
       if (nk) { setTimeout(melden, 60); return }
-      setTimeout(() => { liqScrollToNow(); liqStartAnbieten(); melden() }, 60)
+      setTimeout(() => { liqScrollToNow(); melden() }, 60)
     }
 
     // ════════════════════════════════════════
@@ -1909,13 +1881,6 @@
       LIQ_ROWS.splice(i, 1, ...extra)
     })()
 
-    // Zeilen, für die der Abgleich mit den Kontoumsätzen gilt
-    const LIQ_TRACK_ROWS = ['nkm', 'nk', 'weitereMiete', 'hausgeld', 'bankrate',
-                            'zins', 'tilgung', 'grundsteuer',
-                            'weitereAusgaben', 'nebenkostenabrechnung']
-      .concat(Array.from({ length: DMAX - 1 }, (_, i) => [dK('zins', i + 2), dK('tilgung', i + 2)]).flat())
-      .concat(Array.from({ length: HMAX - 1 }, (_, i) => dK('hausgeld', i + 2)))
-
     // Zeilen, deren Wert auf dem Bankkonto als EINE Buchung erscheint, in der
     // Tabelle aber aus mehreren Zeilen besteht. Für sie wird die Buchung mit
     // der Summe der Einzelzeilen verglichen.
@@ -1948,9 +1913,8 @@
     // Wie viele Darlehen hat diese Immobilie? Mindestens eins, höchstens fünf.
     function liqDarlehenAnzahl() {
       if (!liqData) return 1
-      let n = Number(liqData.darlehen) || 0
-      if (!n && liqData.darlehen2) n = 2      // alter Stand mit genau zwei Darlehen
-      return Math.min(DMAX, Math.max(1, n || 1))
+      // So viele, wie belegt oder angelegt sind
+      return window.IECalc.darlehenAnzahl(liqData)
     }
 
     // Zeilen, die gerade sichtbar sind (für Rendering und Tastaturnavigation)
@@ -1985,8 +1949,7 @@
       const anz = liqHausgeldAnzahl()
       if (anz <= 1) return
       const k = dK('hausgeld', anz)
-      const belegt = Object.values((liqData.cells || {})[k] || {}).some(v => Number(v))
-      if (belegt && !confirm('Hausgeld ' + anz + ' enthält Werte. Wirklich entfernen? Die Beträge werden gelöscht.')) return
+      if (Object.keys((liqData.cells || {})[k] || {}).length) return
       delete liqData.cells[k]
       liqData.hausgelder = anz - 1
       liqRender()
@@ -1994,51 +1957,32 @@
       liqD2BtnText()
     }
 
-    // Ein weiteres Darlehen anlegen
+    // Eine weitere Darlehenszeile anlegen
     function liqDarlehenHinzufuegen() {
       if (!liqData) return
-      const anz = liqDarlehenAnzahl()
-      if (anz >= DMAX) return
-      const neu = anz + 1
-      liqData.darlehen = neu
-      liqData.darlehen2 = neu >= 2            // Altfeld mitführen
-      liqOpenGroups.add(dK('bankrate', neu))
-      try { sessionStorage.setItem(LIQ_AUF_KEY, JSON.stringify([...liqOpenGroups])) } catch (e) {}
+      const n = Math.min(DMAX, liqDarlehenAnzahl() + 1)
+      liqData.darlehenMin = n
+      liqData.darlehen = n
       liqRender()
       scheduleSave('l')
       liqD2BtnText()
     }
 
-    // Das zuletzt angelegte Darlehen wieder entfernen
-    function liqDarlehenEntfernen() {
-      if (!liqData) return
-      const anz = liqDarlehenAnzahl()
-      if (anz <= 1) return
-      const belegt = [dK('zins', anz), dK('tilgung', anz)].some(k =>
-        Object.values((liqData.cells || {})[k] || {}).some(v => Number(v)))
-      if (belegt && !confirm('Darlehen ' + anz + ' enthält Werte. Wirklich entfernen? Die Beträge werden gelöscht.')) return
-      delete liqData.cells[dK('zins', anz)]
-      delete liqData.cells[dK('tilgung', anz)]
-      if (liqData.overrides) delete liqData.overrides[dK('bankrate', anz)]
-      liqData.darlehen = anz - 1
-      liqData.darlehen2 = anz - 1 >= 2
+    // Werte von Hand eintragen oder zurücknehmen; null = zurück zur Buchung
+    async function liqVonHand(month, werte) {
+      await liqBuchungenDa
+      if (!window.IELiqBuchungen.bereit()) throw new Error('Buchungen nicht geladen – bitte Seite neu laden.')
+      window.IELiqBuchungen.eintragen(liqData, month, werte)
+      window.IELiqBuchungen.aufbauen(propData, liqData)
       liqRender()
-      scheduleSave('l')
       liqD2BtnText()
+      clearTimeout(lTimer)
+      if (!await doSave('l')) throw new Error('Nicht gespeichert, bitte erneut versuchen.')
     }
 
     function liqD2BtnText() {
-      const anz = liqDarlehenAnzahl()
-      const b = document.getElementById('liqD2Btn')
-      if (b) {
-        b.textContent = '+ Weiteres Darlehen'
-        b.disabled = anz >= DMAX
-        b.title = anz >= DMAX ? 'Mehr als ' + DMAX + ' Darlehen sind nicht vorgesehen.' : ''
-      }
-      const w = document.getElementById('liqD2Weg')
-      if (w) w.hidden = anz <= 1
-      if (w) w.textContent = '− Darlehen ' + anz + ' entfernen'
-
+      const da = document.getElementById('liqDaBtn')
+      if (da) da.disabled = liqDarlehenAnzahl() >= DMAX
       const hg = liqHausgeldAnzahl()
       const hb = document.getElementById('liqHgBtn')
       if (hb) {
@@ -2047,72 +1991,41 @@
         hb.title = hg >= HMAX ? 'Mehr als ' + HMAX + ' Hausgeldzahlungen sind nicht vorgesehen.' : ''
       }
       const hw = document.getElementById('liqHgWeg')
-      if (hw) { hw.hidden = hg <= 1; hw.textContent = '− Hausgeld ' + hg + ' entfernen' }
+      // Entfernen nur, solange nichts darauf gebucht ist
+      const belegt = Object.keys(liqData.cells[dK('hausgeld', hg)] || {}).length > 0
+      if (hw) { hw.hidden = hg <= 1 || belegt; hw.textContent = '− Hausgeld ' + hg + ' entfernen' }
     }
 
     let liqData = null
     let propData = null
     let lTimer = null
-    let liqEditTimer = null
 
+    let liqBuchungenDa = Promise.resolve()
     function initLiquiditaet(data) {
       propData = data
-      liqData = data.liquiditaet || liqDefaults(data)
-      if (!liqData.cells)     liqData.cells = {}
-      if (!liqData.overrides) liqData.overrides = {}
-      // Früher überschriebene Summenzeilen (Miete, Darlehen) einmalig auflösen
-      const summenBereinigt = !!(window.IECalc && window.IECalc.summenBereinigen(liqData))
-      if (!liqData.notes)     liqData.notes = {}
-      // Der Zeitraum wird nicht mehr von Hand gesetzt: er beginnt sechs Monate
-      // vor der Übernahme und reicht zehn Jahre weit, mindestens aber fünf Jahre
-      // über heute hinaus. Die Zellen hängen am Monat und bleiben unberührt.
-      const z = liqZeitraum(data)
+      liqData = data.liquiditaet || {}
+      window.IECalc.umstellen(liqData)         // nur noch zugeordnete Buchungen
+      if (!liqData.notes) liqData.notes = {}
+      const z = window.IECalc.planZeitraum(Object.assign({}, data, { liquiditaet: liqData }))
       liqData.startMonth = z.start
       liqData.monthCount = z.count
-      // Ein zweites Darlehen zählt als angelegt, sobald Werte dafür vorhanden sind
-      if (!liqData.darlehen2 && ['zins2', 'tilgung2'].some(k =>
-            Object.values(liqData.cells[k] || {}).some(v => Number(v)))) liqData.darlehen2 = true
       liqRender()
       liqD2BtnText()
-      if (summenBereinigt) scheduleSave('l')
+      // Die Buchungen hinter den Zahlen – nur die Tabelle braucht sie
+      if (window.IE_PAGE.embed === 'liquiditaet') {
+        liqBuchungenDa = window.IELiqBuchungen.laden(sb, data.id).catch(e => console.error('Buchungen laden:', e))
+      }
     }
 
-    // Planungszeitraum: fest an der Übernahme ausgerichtet
-    function liqZeitraum(data) {
-      const plus = (m, n) => {
-        const t = m.split('-').map(Number)
-        const i = t[0] * 12 + (t[1] - 1) + n
-        return Math.floor(i / 12) + '-' + String(i % 12 + 1).padStart(2, '0')
-      }
-      const diff = (a, b) => {
-        const x = a.split('-').map(Number), y = b.split('-').map(Number)
-        return (x[0] * 12 + x[1]) - (y[0] * 12 + y[1])
-      }
-      // Sechs Monate vor dem Übernahmestichtag. Nur wenn kein Stichtag
-      // erfasst ist, gilt ersatzweise das Eintragungsdatum.
-      const stichtag = (window.IECalc && window.IECalc.stichtag(data)) || ''
-      const basis = (stichtag || data.kaufdatum || new Date().toISOString()).slice(0, 7)
-      const start  = plus(basis, -6)
-      const heute  = new Date().toISOString().slice(0, 7)
-      const zehn   = plus(start, 119)      // 10 Jahre ab Start
-      const fuenf  = plus(heute, 59)       // mindestens 5 Jahre voraus
-      const ende   = zehn > fuenf ? zehn : fuenf
-      // per Knopf am rechten Tabellenrand angehängte Jahre
-      const extra  = Number((data.liquiditaet && data.liquiditaet.extraMonate) || 0)
-      return { start: start, count: diff(ende, start) + 1 + Math.max(0, extra) }
-    }
-
-
-
-    // ── Kennzahlen für den Überblick (aus der Liqui-Planung berechnet) ──
+    // ── Kennzahlen für den Überblick (aus den gebuchten Beträgen) ──
     function liqNowVals() {
-      const nowM = new Date().toISOString().slice(0, 7)
+      const nowM = window.IECalc.kennzahlMonat()   // letzter abgeschlossener Monat
       const { months, out } = liqCompute()
       if (months.includes(nowM)) {
         return { miete: out.miete[nowM], nkm: out.nkm[nowM], nk: out.nk[nowM],
                  hausgeld: out.hausgeld[nowM], zins: out.zins[nowM], tilgung: out.tilgung[nowM], cf: out.cf[nowM] }
       }
-      // aktueller Monat außerhalb des sichtbaren Zeitraums → direkt aus den Zellen
+      // Monat außerhalb des sichtbaren Zeitraums → direkt aus den Zellen
       const c = k => Number(liqData.cells[k]?.[nowM]) || 0
       const miete = c('nkm') + c('nk')
       return { miete, nkm: c('nkm'), nk: c('nk'), hausgeld: c('hausgeld'), zins: c('zins'), tilgung: c('tilgung'),
@@ -2132,7 +2045,7 @@
       if (!liqData) return
       const v = liqNowVals()
       const eur = n => formatEur(n)   // Überblick: gerundet, ohne Nachkommastellen
-      const kaufpreis   = Math.abs(liqRowSum('kaufpreis')) || Number(propData?.kaufpreis) || 0
+      const kaufpreis   = window.IECalc.kaufpreis(propFuerCalc())
       const nebenkosten = Math.abs(liqRowSum('ausgabe'))
       const darlehen    = liqRowSum('einzahlungFk')
       const rest        = darlehen - Math.abs(liqRowSum('tilgung', true))
@@ -2171,117 +2084,12 @@
       if (typeof updateKpis === 'function') updateKpis()
     }
 
-    // Erstbefüllung automatisch aus Stammdaten + Überblick > "Finanzierung und Liquidität"
-    function liqDefaults(data) {
-      const kaufMonat = (data.kaufdatum || new Date().toISOString()).slice(0, 7)
-      const z         = liqZeitraum(data)
-      const start     = z.start
-      const d = { startMonth: start, monthCount: z.count, cells: {}, overrides: {} }
-      const set = (row, month, val) => {
-        if (!d.cells[row]) d.cells[row] = {}
-        d.cells[row][month] = val
-      }
-      const cl = data.checkliste || {}
-      // Der Kaufpreis wird bewusst NICHT automatisch eingetragen – er gehört
-      // in den Monat, in dem er tatsächlich gezahlt wurde, und wird von Hand
-      // oder über den Kontoauszug erfasst.
-      const fk = liqParse(cl.darlehenssumme)
-      if (fk) set('einzahlungFk', kaufMonat, Math.abs(fk))
-      // Wiederkehrende Positionen ab dem Folgemonat des Kaufs
-      const nkm = liqParse(cl.nkm) ?? data.kaltmiete
-      const nk  = liqParse(cl.nebenkosten)
-      const wm  = liqParse(cl.weitereMiete)
-      const hg  = liqParse(cl.hausgeld) ?? data.hausgeld
-      // Wiederkehrendes ab dem Monat nach der Übernahme.
-      // (Früher standen hier die undefinierten Namen „total" und „offset" —
-      //  das warf einen ReferenceError, und die Tabelle blieb leer.)
-      const versatz = (function () {
-        const a = kaufMonat.split('-').map(Number), b = start.split('-').map(Number)
-        return (a[0] * 12 + a[1]) - (b[0] * 12 + b[1])
-      })()
-      liqMonthList(start, z.count).slice(versatz + 1).forEach(m => {
-        if (nkm) set('nkm', m, Math.abs(nkm))
-        if (nk)  set('nk', m, Math.abs(nk))
-        if (wm)  set('weitereMiete', m, Math.abs(wm))
-        if (hg)  set('hausgeld', m, -Math.abs(hg))
-      })
-      return d
-    }
-
-    // ── Einstieg: die wiederkehrenden Beträge einmal erfassen ──────────
-    // Erscheint nur beim ersten Öffnen und nur, solange nichts erfasst ist.
-    // Der Vermerk liegt in liqData, also je Immobilie und geräteübergreifend.
-
-    function liqStartNoetig() {
-      if (!liqData || liqData.startErledigt) return false
-      const zellen = liqData.cells || {}
-      const relevant = ['nkm', 'nk', 'weitereMiete', 'hausgeld', 'zins', 'tilgung']
-      const hatWerte = relevant.some(k => Object.keys(zellen[k] || {})
-        .some(m => Number(zellen[k][m])))
-      return !hatWerte
-    }
-
-    function liqStartAnbieten() {
-      if (!liqStartNoetig()) return
-      document.getElementById('liqStartModal').classList.add('open')
-      const erstes = document.getElementById('lsNkm')
-      if (erstes) setTimeout(() => erstes.focus(), 60)
-    }
-
-    function liqStartSchliessen() {
-      document.getElementById('liqStartModal').classList.remove('open')
-    }
-
-    // „Später": nicht erneut fragen, aber nichts eintragen
-    function liqStartSkip() {
-      liqData.startErledigt = true
-      liqStartSchliessen()
-      scheduleSave('l')
-    }
-
-    function liqStartSave() {
-      const zahl = id => {
-        const v = parseFloat(String((document.getElementById(id) || {}).value || '').replace(',', '.'))
-        return isNaN(v) ? 0 : Math.abs(v)
-      }
-      // Einnahmen positiv, Ausgaben negativ — so rechnet die Tabelle
-      const werte = {
-        nkm:          zahl('lsNkm'),
-        nk:           zahl('lsNk'),
-        weitereMiete: zahl('lsWm'),
-        hausgeld:     -zahl('lsHg'),
-        zins:         -zahl('lsZins'),
-        tilgung:      -zahl('lsTilg'),
-      }
-
-      // ab dem Monat nach der Übernahme bis zum Ende der Tabelle
-      const start   = liqData.startMonth
-      const kaufM   = (propData && propData.kaufdatum ? String(propData.kaufdatum) : new Date().toISOString()).slice(0, 7)
-      const a = kaufM.split('-').map(Number), b = start.split('-').map(Number)
-      const versatz = (a[0] * 12 + a[1]) - (b[0] * 12 + b[1])
-      // ab dem Übernahmemonat selbst — nicht erst ab dem Folgemonat:
-      // Wer heute eine vermietete Wohnung einträgt, hat schon diesen Monat Miete.
-      const monate  = liqMonthList(start, liqData.monthCount).slice(Math.max(0, versatz))
-
-      Object.keys(werte).forEach(key => {
-        if (!werte[key]) return
-        if (!liqData.cells[key]) liqData.cells[key] = {}
-        monate.forEach(m => { liqData.cells[key][m] = werte[key] })
-      })
-
-      liqData.startErledigt = true
-      liqStartSchliessen()
-      liqRender()
-      scheduleSave('l')
-      if (typeof updateKpis === 'function') updateKpis()
-    }
-
     // Import-Modal (Drag & Drop)
     function liqOpenImport() {
       document.getElementById('liqImportModal').classList.add('open')
       document.getElementById('liqDropText').textContent = '📄 PDF hier ablegen oder klicken'
       // Bei mehreren Darlehen fragen, in welches der Plan geschrieben wird
-      const anz = liqDarlehenAnzahl()
+      const anz = DMAX
       const wrap = document.getElementById('liqImportDarlehenWrap')
       const sel = document.getElementById('liqImportDarlehen')
       sel.innerHTML = Array.from({ length: anz }, (_, i) =>
@@ -2376,108 +2184,21 @@
     }
     const liqFmt = n => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100)
 
-    // ── In den Zellen darf gerechnet werden: „320+45,50", „1.200/12", „3*19,90" ──
-    // Erlaubt sind nur Ziffern, Komma, Punkt, Klammern und + - * /.
-    function liqRechnen(s) {
-      if (typeof s !== 'string') return null
-      const t = s.replace(/[\s€]/g, '')
-      if (!t) return null
-      if (!/[+*/]/.test(t) && !/.[-]/.test(t)) return null   // kein Rechenzeichen → normale Zahl
-      if (!/^[-+*/().,\d]+$/.test(t)) return null
-      // Jede Zahl einzeln aus dem deutschen Format übersetzen (1.200,50 → 1200.5)
-      const norm = t.replace(/\d[\d.,]*/g, z => {
-        const n = liqParse(z)
-        return n === null ? 'NaN' : String(n)
-      })
-      let n = null
-      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
-      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
-    }
-
-    // ── Formeln: „=320+45,50" ──
-    // Das Ergebnis steht in der Tabelle und rechnet überall mit; die Formel
-    // wird daneben gemerkt (liqData.formeln, Schlüssel „Zeile|Monat") und
-    // erscheint wieder, sobald man in die Zelle klickt. Gemerkt wird auch das
-    // Ergebnis – ändert sich der Wert auf anderem Weg (Kontoauszug, Import,
-    // Fortschreiben), gilt die Formel nicht mehr.
-    function liqFormelWert(roh) {
-      const t = String(roh || '').replace(/^\s*=/, '').replace(/[\s€]/g, '')
-      if (!t || !/^[-+*/().,\d]+$/.test(t)) return null
-      const norm = t.replace(/\d[\d.,]*/g, z => {
-        const n = liqParse(z)
-        return n === null ? 'NaN' : String(n)
-      })
-      let n = null
-      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
-      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
-    }
-    // Ohne „=" ist eine Eingabe mit Rechenzeichen keine gültige Zahl
-    const liqHatRechenzeichen = s => /[*/()]|.[+-]/.test(String(s || '').replace(/[\s€]/g, ''))
-
-    function liqStore(row) {
-      const def = LIQ_ROWS.find(r => r.key === row)
-      return def && def.type === 'input' ? liqData.cells : liqData.overrides
-    }
-    // Gültige Formel einer Zelle oder null
-    function liqFormel(row, month) {
-      const f = liqData.formeln && liqData.formeln[row + '|' + month]
-      if (!f || typeof f.f !== 'string') return null
-      const v = liqStore(row)[row]?.[month]
-      if (v === undefined || v === null || v === '' || Math.abs(Number(v) - Number(f.v)) > 0.005) return null
-      return f.f
-    }
-
-    // Beim Hineinklicken: Formel zeigen, sonst die Zahl; Stand für ein
-    // mögliches Zurücksetzen merken
-    const liqVorher = new WeakMap()
-    function liqZelleFokus(cell) {
-      const { row, month } = cell.dataset
-      const k = row + '|' + month
-      liqVorher.set(cell, {
-        v: liqStore(row)[row]?.[month],
-        f: liqData.formeln ? liqData.formeln[k] : undefined,
-      })
-      const f = liqFormel(row, month)
-      if (f && !cell.readOnly) cell.value = f
-      cell.select()
-    }
-
-    // Beim Verlassen: ungültige Eingaben zurücknehmen
-    function liqZelleAbschliessen(cell) {
-      const { row, month } = cell.dataset
-      const roh = cell.value.trim()
-      const formel = roh.startsWith('=')
-      const ungueltig = formel ? liqFormelWert(roh) === null : (roh !== '' && liqHatRechenzeichen(roh))
-      if (!ungueltig) return true
-      const alt = liqVorher.get(cell) || {}
-      const store = liqStore(row)
-      if (!store[row]) store[row] = {}
-      if (alt.v === undefined) delete store[row][month]; else store[row][month] = alt.v
-      if (!liqData.formeln) liqData.formeln = {}
-      if (alt.f === undefined) delete liqData.formeln[row + '|' + month]; else liqData.formeln[row + '|' + month] = alt.f
-      cell.classList.add('liq-fehler')
-      cell.title = formel ? 'Formel nicht lesbar – erlaubt sind Zahlen, + − * / und Klammern.'
-                          : 'Zum Rechnen bitte mit „=" beginnen, z. B. =320+45,50'
-      setTimeout(() => cell.classList.remove('liq-fehler'), 1800)
-      if (cell !== document.activeElement) liqRefreshCells()
-      else cell.value = liqFormel(row, month) || (alt.v === undefined || alt.v === '' ? '' : liqFmt(Number(alt.v) || 0))
-      scheduleSave('l')
-      return false
-    }
-
     // ── Rendering ──
+    const LIQ_FEST = ['cf', 'guthaben']   // nur berechnet
+    let liqGezeichnet = false
     function liqRender() {
+      const links = (document.getElementById('liqScroll') || {}).scrollLeft || 0   // Position behalten
       const { months, out } = liqCompute()
+      const gebucht = window.IELiqBuchungen.gebuchteMonate(liqData)
       const nowM = new Date().toISOString().slice(0, 7)
       const monthTh = months.map(m => {
         const [y, mo] = m.split('-').map(Number)
         const name = new Date(y, mo - 1, 1).toLocaleDateString('de-DE', { month: 'short' })
         return `<th class="${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}">${name} ${String(y).slice(2)}</th>`
-      }).join('') +
-        `<th class="liq-add"><button type="button" class="liq-add-btn" onclick="liqAddYear()"
-            title="Tabelle um ein weiteres Jahr verlängern">+ 1 Jahr</button></th>`
+      }).join('')
 
-      const spacer = `<tr class="liq-spacer"><td class="liq-label"></td>${months.map(() => '<td></td>').join('')}<td class="liq-add"></td></tr>`
+      const spacer = `<tr class="liq-spacer"><td class="liq-label"></td>${months.map(() => '<td></td>').join('')}</tr>`
 
       const rows = liqVisibleRows().map(r => {
         const cls = ['liq-row-' + r.type,
@@ -2487,11 +2208,16 @@
           const [, mo] = m.split('-').map(Number)
           const cls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
           if (r.type === 'header') return `<td class="${cls}"></td>`
-          // Summenzeilen (Miete, Darlehen) sind nicht überschreibbar
-          const fest = LIQ_SUMMEN[r.key] || r.type === 'info' ? ' readonly' : ''
-          return `<td class="${cls}">
-            <input class="liq-cell" data-row="${r.key}" data-month="${m}" placeholder="${r.type === 'info' ? '' : '0'}"${fest} />
-          </td>`
+          // Gebuchtes oder von Hand Eingetragenes; ein Klick zeigt, was dahinter
+          // steckt, und lässt die Zahl ändern – auch in leeren Zellen
+          const val = out[r.key][m] ?? 0
+          const note = liqData.notes?.[r.key]?.[m]
+          const hand = (liqData.manuell || {})[r.key + '|' + m]
+          const da = hand || window.IELiqBuchungen.sichtbar(r.key, m, val, gebucht)
+          return `<td class="${cls}${note ? ' has-note' : ''}">${da
+            ? `<button type="button" class="liq-cell ${val < -0.004 ? 'neg' : val > 0.004 ? 'pos' : ''}${hand ? ' lb-hand' : ''}" data-row="${r.key}" data-month="${m}">${liqFmt(val)}</button>`
+            : LIQ_FEST.includes(r.key) || r.type === 'info' ? `<span class="liq-cell" data-row="${r.key}" data-month="${m}"></span>`
+            : `<button type="button" class="liq-cell" data-row="${r.key}" data-month="${m}" aria-label="Leer – eintragen"></button>`}</td>`
         }).join('')
         const open = r.toggle && liqOpenGroups.has(r.toggle)
         const label = r.toggle
@@ -2500,7 +2226,7 @@
           : r.label
         // Vor „Miete“ eine Leerzeile: darüber Einmaliges, darunter Wiederkehrendes
         return (r.gap ? spacer : '') +
-               `<tr class="${cls}"><td class="liq-label">${label}</td>${tds}<td class="liq-add"></td></tr>`
+               `<tr class="${cls}"><td class="liq-label">${label}</td>${tds}</tr>`
       }).join('')
 
       document.getElementById('liqScroll').innerHTML =
@@ -2509,39 +2235,29 @@
           <tbody>${rows}</tbody>
         </table>`
 
-      liqScrollToNow()
-      document.querySelectorAll('.liq-cell').forEach(cell => {
-        cell.addEventListener('input',    () => liqOnEdit(cell))
-        cell.addEventListener('change',   () => { if (liqZelleAbschliessen(cell)) liqMaybeOfferForward(cell) })
-        cell.addEventListener('blur',     () => liqRefreshCells())
-        cell.addEventListener('keydown',  e  => liqKeyNav(e, cell))
-        cell.addEventListener('dblclick', () => liqEditNote(cell))
+      const scroll = document.getElementById('liqScroll')
+      if (liqGezeichnet) scroll.scrollLeft = links
+      else liqScrollToNow()
+      liqGezeichnet = true
+      scroll.querySelectorAll('.liq-cell').forEach(cell => {
         cell.addEventListener('contextmenu', e => liqZellMenue(e, cell))
         liqLangdruck(cell)
-        cell.addEventListener('focus',    () => liqZelleFokus(cell))
-        cell.addEventListener('mouseup',  e  => e.preventDefault())
       })
-      liqRefreshCells()
-    }
-
-    // Tabelle um ein Jahr verlängern (Knopf am rechten Rand)
-    function liqAddYear() {
-      const months = liqMonths()
-      const last = months[months.length - 1]
-      liqData.extraMonate = (Number(liqData.extraMonate) || 0) + 12
-      liqData.monthCount += 12
-      // wiederkehrende Zeilen in die neuen Monate fortschreiben
-      const carry = ['nkm', 'nk', 'weitereMiete', 'grundsteuer', 'hausgeld', 'zins', 'tilgung']
-      liqMonths().slice(-12).forEach(m => {
-        carry.forEach(k => {
-          const letzterWert = liqData.cells[k]?.[last]
-          if (letzterWert !== undefined && liqData.cells[k][m] === undefined) liqData.cells[k][m] = letzterWert
-        })
-      })
-      liqRender()
-      const scroll = document.getElementById('liqScroll')
-      if (scroll) scroll.scrollLeft = scroll.scrollWidth
-      scheduleSave('l')
+      scroll.querySelectorAll('button.liq-cell').forEach(cell => cell.addEventListener('click', () => {
+        const { row, month } = cell.dataset
+        const def = LIQ_ROWS.find(r => r.key === row)
+        const name = r => (r.type === 'info' ? LIQ_ROWS.find(x => x.key === r.hg).label + ' – ' : '') + r.label
+          + (r.dn > 1 && r.sub ? ' (Darlehen ' + r.dn + ')' : '')
+        liqBuchungenDa.then(() => window.IELiqBuchungen.zeigen(cell, {
+          titel: name(def) + ' · ' + window.IECharts.monatName(month, true), zeilen: [row], monat: month, ids: [id],
+          manuell: () => liqData.manuell, label: z => name(LIQ_ROWS.find(r => r.key === z) || { label: z }),
+          speichern: werte => liqVonHand(month, werte),
+          aufteilen: buchung => window.parent.postMessage({ typ: 'ie-bank-oeffnen', buchung }, location.origin),
+        }))
+      }))
+      updateFinanzWerte()
+      // Die letzte Mieterhöhung hängt an der Zeile „Nettokaltmiete"
+      if (typeof mietErhoehungZeigen === 'function') mietErhoehungZeigen()
     }
 
     // ── Tabelle als Excel-Datei (.xlsx) herunterladen ───────────────
@@ -2572,6 +2288,7 @@
       try {
         setBtn('… wird erstellt')
         const { months, out } = liqCompute()
+        const gebucht = window.IELiqBuchungen.gebuchteMonate(liqData)
         const nowM = new Date().toISOString().slice(0, 7)
 
         // ── Zeilen des Blattes zusammensetzen ──
@@ -2588,13 +2305,13 @@
         })
         zeilen.push(kopf)
 
-        LIQ_ROWS.filter(r => (!r.d2 || liqData.darlehen2) && (r.type !== 'info' || (r.hn || 1) <= liqHausgeldAnzahl())).forEach(r => {
+        LIQ_ROWS.filter(r => (!r.dn || r.dn <= liqDarlehenAnzahl()) && (!r.hn || r.hn <= liqHausgeldAnzahl()) && (r.type !== 'info' || (r.hn || 1) <= liqHausgeldAnzahl())).forEach(r => {
           const fett = r.type === 'header' || r.strong || r.total || r.type === 'calc'
           const zeile = [{ t: (r.sub ? '   ' : '') + r.label, s: fett ? 1 : 0 }]
           if (r.type !== 'header') {
             months.forEach(m => {
               const v = Number(out[r.key]?.[m]) || 0
-              zeile.push(v ? { n: v, s: fett ? 3 : 2 } : { s: fett ? 3 : 2 })
+              zeile.push(v && window.IELiqBuchungen.sichtbar(r.key, m, v, gebucht) ? { n: v, s: fett ? 3 : 2 } : { s: fett ? 3 : 2 })
             })
           }
           zeilen.push(zeile)
@@ -2753,49 +2470,10 @@
       window.addEventListener('scroll', liqNoteVerbergen, { passive: true })
     })()
 
-    // ── Pfeiltasten-Navigation zwischen Zellen ──
-    function liqKeyNav(e, cell) {
-      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return
-      const months = liqMonths()
-      const rowKeys = liqVisibleRows().filter(r => r.type !== 'header').map(r => r.key)
-      let ri = rowKeys.indexOf(cell.dataset.row)
-      let mi = months.indexOf(cell.dataset.month)
-      const len = cell.value.length
-      const fullSel = cell.selectionStart === 0 && cell.selectionEnd === len
-      if (e.key === 'ArrowUp') ri--
-      else if (e.key === 'ArrowDown' || e.key === 'Enter') ri++
-      else if (e.key === 'ArrowLeft')  { if (!fullSel && cell.selectionStart > 0) return; mi-- }
-      else if (e.key === 'ArrowRight') { if (!fullSel && cell.selectionEnd < len) return; mi++ }
-      if (ri < 0 || ri >= rowKeys.length || mi < 0 || mi >= months.length) return
-      const target = document.querySelector(`.liq-cell[data-row="${rowKeys[ri]}"][data-month="${months[mi]}"]`)
-      if (!target) return
-      e.preventDefault()
-      target.focus()
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
-
-    // ── Rechtsklick auf eine Zelle: Haken, Kreuz oder Kommentar ──
-    // Jede Zahl in der Tabelle ist entweder Planung oder Buchung. Eine Buchung
-    // ist sie, wenn sie aus dem Kontoauszug stammt oder hier von Hand bestätigt
-    // wurde – beides zeigt denselben grünen Haken.
-    function liqMarke(row, month) {
-      return (liqData.marken || {})[row + '|' + month] || null
-    }
-    function liqMarkeSetzen(row, month, wert) {
-      if (!liqData.marken) liqData.marken = {}
-      const k = row + '|' + month
-      if (wert) liqData.marken[k] = wert
-      else delete liqData.marken[k]
-      liqRefreshCells()
-      scheduleSave('l')
-      if (typeof nkRender === 'function') nkRender()
-    }
-
-    // Gilt der Betrag dieser Zelle als Buchung (nicht als Planung)?
+    // ── Rechtsklick auf eine Zelle: Kommentar ──
+    // Gilt der Betrag dieser Zelle als Buchung?
     function liqIstBuchung(row, month) {
-      if (liqMarke(row, month) === 'ok') return true
-      const ic = (liqData.importedCells || {})
-      return !!ic[row + '|' + month]
+      return !!(liqData.importedCells || {})[row + '|' + month]
     }
 
     // Auf dem Handy gibt es keinen Rechtsklick: Gedrückthalten öffnet dasselbe Menü.
@@ -2830,16 +2508,11 @@
       e.preventDefault()
       liqZellMenueZu()
       const { row, month } = cell.dataset
-      if ((LIQ_ROWS.find(r => r.key === row) || {}).type === 'info') return
-      const marke = liqMarke(row, month)
       const hatNotiz = !!(liqData.notes?.[row]?.[month])
       const menue = document.createElement('div')
       menue.id = 'liqZellMenue'
       menue.className = 'liq-menue'
       menue.innerHTML =
-        `<button type="button" data-tun="ok" class="${marke === 'ok' ? 'aktiv' : ''}"><span class="lm-ok">✓</span> Als gebucht markieren</button>` +
-        `<button type="button" data-tun="x" class="${marke === 'x' ? 'aktiv' : ''}"><span class="lm-x">✕</span> Betrag stimmt nicht</button>` +
-        (marke ? '<button type="button" data-tun="weg">Markierung entfernen</button>' : '') +
         `<button type="button" data-tun="notiz">${hatNotiz ? 'Kommentar bearbeiten' : 'Kommentar hinzufügen'}</button>` +
         (hatNotiz ? '<button type="button" data-tun="notizweg">Kommentar löschen</button>' : '')
       document.body.appendChild(menue)
@@ -2853,13 +2526,10 @@
         if (!btn) return
         const tun = btn.dataset.tun
         liqZellMenueZu()
-        if (tun === 'ok')    liqMarkeSetzen(row, month, marke === 'ok' ? null : 'ok')
-        if (tun === 'x')     liqMarkeSetzen(row, month, marke === 'x' ? null : 'x')
-        if (tun === 'weg')   liqMarkeSetzen(row, month, null)
         if (tun === 'notiz') liqEditNote(cell)
         if (tun === 'notizweg') {
           if (liqData.notes?.[row]) delete liqData.notes[row][month]
-          liqRefreshCells(); scheduleSave('l')
+          liqRender(); scheduleSave('l')
         }
       })
       setTimeout(() => {
@@ -2868,334 +2538,19 @@
       }, 0)
     }
 
-    // ── Notizen pro Zelle (Doppelklick) ──
+    // ── Kommentar pro Zelle ──
     function liqEditNote(cell) {
       const { row, month } = cell.dataset
       if (!liqData.notes) liqData.notes = {}
       const cur = liqData.notes[row]?.[month] || ''
-      const txt = prompt('Notiz für diese Zelle (leer = löschen):', cur)
+      const txt = prompt('Kommentar für diese Zelle (leer = löschen):', cur)
       if (txt === null) return
       if (!liqData.notes[row]) liqData.notes[row] = {}
       if (txt.trim() === '') delete liqData.notes[row][month]
       else liqData.notes[row][month] = txt.trim()
-      liqRefreshCells()
+      liqRender()
       scheduleSave('l')
     }
-
-    // ── Forward-Edit: geänderte Zelle für alle Folgemonate übernehmen ──
-    const LIQ_FORWARD_ROWS = ['miete', 'nkm', 'nk', 'weitereMiete', 'grundsteuer', 'hausgeld',
-                              'bankrate', 'zins', 'tilgung']
-      // weitere Darlehen und weitere Hausgeldzahlungen zählen genauso
-      .concat(Array.from({ length: DMAX - 1 }, (_, i) =>
-        [dK('bankrate', i + 2), dK('zins', i + 2), dK('tilgung', i + 2)]).flat())
-      .concat(Array.from({ length: HMAX - 1 }, (_, i) => dK('hausgeld', i + 2)))
-    let liqToastTimer = null
-
-    function liqMaybeOfferForward(cell) {
-      const { row, month } = cell.dataset
-      if (!LIQ_FORWARD_ROWS.includes(row)) return
-      const months = liqMonths()
-      if (month === months[months.length - 1]) return   // letzter Monat: nichts fortzuschreiben
-      const def = LIQ_ROWS.find(r => r.key === row)
-      const store = def.type === 'input' ? liqData.cells : liqData.overrides
-      const val = store[row]?.[month]
-      if (val === undefined) return                      // Zelle wurde geleert
-      liqShowToast(row, month, val)
-    }
-
-    function liqShowToast(row, month, val) {
-      liqHideToast()
-      const def = LIQ_ROWS.find(r => r.key === row)
-      const [y, mo] = month.split('-').map(Number)
-      const name = new Date(y, mo - 1, 1).toLocaleDateString('de-DE', { month: 'short', year: '2-digit' })
-      const el = document.createElement('div')
-      el.className = 'liq-toast'
-      el.id = 'liqToast'
-      el.innerHTML = `
-        <span>${def.label} <strong>${liqFmt(val)} €</strong> auch für alle Folgemonate übernehmen?</span>
-        <button class="liq-btn liq-btn-gold" onclick="liqApplyForward('${row}','${month}')">Ab ${name} fortschreiben</button>
-        <button class="liq-btn" onclick="liqHideToast()">Nur ${name}</button>`
-      document.body.appendChild(el)
-      clearTimeout(liqToastTimer)
-      liqToastTimer = setTimeout(liqHideToast, 12000)
-    }
-
-    function liqHideToast() {
-      clearTimeout(liqToastTimer)
-      document.getElementById('liqToast')?.remove()
-    }
-
-    function liqApplyForward(row, month) {
-      const def = LIQ_ROWS.find(r => r.key === row)
-      const store = def.type === 'input' ? liqData.cells : liqData.overrides
-      const val = store[row]?.[month]
-      liqHideToast()
-      if (val === undefined) return
-      const formel = liqFormel(row, month)
-      if (!liqData.formeln) liqData.formeln = {}
-      liqMonths().filter(m => m > month).forEach(m => {
-        if (!store[row]) store[row] = {}
-        store[row][m] = val
-        if (formel) liqData.formeln[row + '|' + m] = { f: formel, v: Number(val) }
-        else delete liqData.formeln[row + '|' + m]
-      })
-      liqRefreshCells()
-      scheduleSave('l')
-    }
-
-    // ── Abgleich Forecast ⇄ tatsächliche Buchungen ──
-    // Greift erst, sobald für diese Immobilie mindestens einmal ein
-    // Kontoauszug eingelesen wurde – vorher gäbe es nichts zu vergleichen.
-    function liqReconcileInfo() {
-      const ic = liqData.importedCells || {}
-      const keys = Object.keys(ic)
-      if (!keys.length) return null
-      const abMonat = keys.map(k => k.split('|')[1]).filter(Boolean).sort()[0]
-      // Kopie, damit abgeleitete Bestätigungen nicht mitgespeichert werden
-      const eff = Object.assign({}, ic)
-      liqMonths().forEach(m => {
-        // Eine bestätigte Bankrate bestätigt auch Zins und Tilgung – und umgekehrt
-        if (eff['bankrate|' + m]) { eff['zins|' + m] = true; eff['tilgung|' + m] = true }
-        else if (eff['zins|' + m] && eff['tilgung|' + m]) eff['bankrate|' + m] = true
-      })
-      return { ic: eff, abMonat, plan: liqData.planWerte || {} }
-    }
-
-    // Weicht eine gebuchte Zelle vom geplanten Wert ab? Toleranz 1 €.
-    function liqAbweichung(row, month, val, rec) {
-      if (!rec || !rec.ic[row + '|' + month]) return null
-      const plan = rec.plan[row + '|' + month]
-      if (plan === undefined || plan === null) return null
-      const diff = Math.round((val - plan) * 100) / 100
-      return Math.abs(diff) > 1 ? { plan, diff } : null
-    }
-
-    // Zustand einer Zelle: '' | 'ok' | 'warn'
-    function liqStand(row, month, val, rec) {
-      if (!rec || !LIQ_TRACK_ROWS.includes(row) || month < rec.abMonat) return ''
-      const her = liqMonateHer(month)
-      if (rec.ic[row + '|' + month]) return 'ok'
-      if (her >= 1 && Math.abs(val) < 0.005) return 'ok'
-      if (her >= 2) return 'warn'
-      return ''
-    }
-
-    // Wie viele volle Monate liegt ein Monat zurück?
-    function liqMonateHer(m) {
-      const [y, mo] = m.split('-').map(Number)
-      const jetzt = new Date()
-      return (jetzt.getFullYear() * 12 + jetzt.getMonth() + 1) - (y * 12 + mo)
-    }
-
-    // Alle Zellwerte aus dem Modell in die Inputs schreiben (fokussierte Zelle bleibt unangetastet)
-    function liqRefreshCells() {
-      const { out } = liqCompute()
-      const rec = liqReconcileInfo()
-      document.querySelectorAll('.liq-cell').forEach(cell => {
-        const { row, month } = cell.dataset
-        const def = LIQ_ROWS.find(r => r.key === row)
-        const val = out[row][month] ?? 0
-        const hasOv = liqData.overrides[row]?.[month] !== undefined
-        if (cell !== document.activeElement) {
-          if (def.type === 'input') {
-            cell.value = liqData.cells[row]?.[month] !== undefined && liqData.cells[row][month] !== ''
-              ? liqFmt(Number(liqData.cells[row][month]) || 0) : ''
-          } else if (def.type === 'info') {
-            cell.value = out[row][month] === undefined ? '' : liqFmt(val)
-          } else if (row === '_weitere' && Math.abs(val) < 0.005) {
-            cell.value = ''            // meist leer – wie die Zeilen darunter
-          } else {
-            cell.value = liqFmt(val)
-          }
-        }
-        cell.classList.toggle('calc', def.type === 'calc' && !hasOv)
-        cell.classList.toggle('ov', def.type === 'calc' && hasOv)
-        cell.classList.toggle('neg', val < -0.004)
-        cell.classList.toggle('pos', val > 0.004)
-        // Grün = mit einer echten Buchung abgeglichen oder nachweislich ohne Bewegung.
-        // Warndreieck = geplanter Wert, der seit zwei Monaten unbestätigt ist.
-        const abgeleitet = liqSummeGebucht(row, month, rec, out)
-        const marke = liqMarke(row, month)
-        const stand = (marke === 'ok' || abgeleitet) ? 'ok' : liqStand(row, month, val, rec)
-        const gebucht = marke === 'ok' || abgeleitet || !!(rec && rec.ic[row + '|' + month])
-        const abw = marke === 'x' ? null : liqAbweichung(row, month, val, rec)
-        const td = cell.parentElement
-        // Eine echte Buchung bestätigt die Zelle immer – auch in Zeilen,
-        // für die der laufende Abgleich (LIQ_TRACK_ROWS) nicht gilt.
-        td.classList.toggle('liq-ok', (stand === 'ok' || gebucht) && !abw)
-        td.classList.toggle('liq-warn', stand === 'warn' && !gebucht)
-        td.classList.toggle('liq-gebucht', gebucht && !abw)
-        td.classList.toggle('liq-abw', !!abw)
-        td.classList.toggle('liq-xmark', marke === 'x')
-        // Monat vorbei, Betrag steht, aber nichts gebucht → leicht rot
-        const faellig = LIQ_TRACK_ROWS.includes(row) && liqMonateHer(month) >= 1
-          && Math.abs(val) > 0.004 && !gebucht && !abw && marke !== 'x'
-        td.classList.toggle('liq-faellig', faellig)
-        if (faellig) td.classList.remove('liq-ok', 'liq-warn')
-
-        const note = liqData.notes?.[row]?.[month]
-        const hinweis = marke === 'x'
-          ? 'Von Hand als „Betrag stimmt nicht" markiert.'
-          : marke === 'ok'
-            ? 'Von Hand als gebucht bestätigt.'
-          : abw
-          ? `Gebucht ${liqFmt(val)} €, geplant waren ${liqFmt(abw.plan)} € `
-            + `(${abw.diff > 0 ? '+' : ''}${liqFmt(abw.diff)} €).`
-          : faellig
-            ? 'Der Monat ist vorbei, dieser Betrag ist noch nicht als gebucht markiert.'
-          : stand === 'warn'
-            ? 'Geplanter Wert – seit zwei Monaten keine passende Buchung im Kontoauszug gefunden.'
-            : stand === 'ok'
-              ? (gebucht ? 'Mit einer Buchung aus dem Kontoauszug abgeglichen.'
-                         : 'Monat vorbei, keine Bewegung – bestätigt.')
-              : ''
-        const formel = liqFormel(row, month)
-        const summe = LIQ_SUMMEN[row]
-          ? 'Summe aus ' + LIQ_SUMMEN[row].teile.map(k => (LIQ_ROWS.find(r => r.key === k) || {}).label || k).join(' und ')
-          : ''
-        cell.title = [note, formel ? 'Formel: ' + formel : '', summe, hinweis].filter(Boolean).join('\n')
-        td.classList.toggle('has-note', !!note)
-      })
-      liqRollupGroups(rec)
-      updateFinanzWerte()
-      // Die letzte Mieterhöhung hängt an der Zeile „Nettokaltmiete"
-      if (typeof mietErhoehungZeigen === 'function') mietErhoehungZeigen()
-    }
-
-    // Eine Summenzeile gilt als gebucht, sobald ihre Teilzeilen gebucht sind:
-    // sind Nettokaltmiete und Nebenkostenvorauszahlung bestätigt, ist auch
-    // „Miete" bestätigt – genauso „Darlehen" aus Zins und Tilgung.
-    // Teilzeilen ohne Betrag bleiben dabei außen vor.
-    function liqZelleGebucht(row, month, rec) {
-      return liqMarke(row, month) === 'ok' || !!(rec && rec.ic[row + '|' + month])
-    }
-    function liqSummeGebucht(row, month, rec, out) {
-      const s = LIQ_SUMMEN[row]
-      if (!s) return false
-      const teile = s.teile.filter(k => Math.abs(out?.[k]?.[month] ?? 0) > 0.004)
-      return teile.length > 0 && teile.every(k => liqZelleGebucht(k, month, rec))
-    }
-
-    // Eine Buchung vom Bankkonto gegen die Summe der Einzelzeilen halten.
-    // Beispiel: Die Mietzahlung ist auf dem Konto eine Buchung, in der Tabelle
-    // steht sie als Nettokaltmiete + Nebenkostenvorauszahlung.
-    function liqSummeStand(key, m, out) {
-      const geb = liqData.bankBuchungen?.[m]?.[key]
-      if (geb === undefined || geb === null || geb === '') return null
-      const summe = (LIQ_SUMMEN[key].teile).reduce((s, k) => s + (out[k]?.[m] ?? 0), 0)
-      const diff = Math.round((Math.abs(Number(geb)) - Math.abs(summe)) * 100) / 100
-      return { geb: Number(geb), summe, diff, ok: Math.abs(diff) <= 1 }
-    }
-
-    // Ist eine Gruppe zugeklappt, erbt die Kopfzeile den Zustand ihrer Kinder:
-    // eine Warnung darf sich nicht hinter einem „+" verstecken.
-    function liqRollupGroups(rec) {
-      if (!rec) return
-      const { out } = liqCompute()
-      LIQ_ROWS.filter(r => r.toggle && r.type === 'calc').forEach(parent => {
-        const kinder = LIQ_ROWS.filter(r => r.group === parent.toggle)
-        if (!kinder.length) return
-        const zu = !liqOpenGroups.has(parent.toggle)
-        liqMonths().forEach(m => {
-          const cell = document.querySelector(`.liq-cell[data-row="${parent.key}"][data-month="${m}"]`)
-          if (!cell) return
-          const td = cell.parentElement
-          // Gibt es für diesen Monat eine echte Buchung vom Konto, entscheidet
-          // der Vergleich mit der Summe der Einzelzeilen – sonst nichts.
-          const eigen = liqMarke(parent.key, m)
-          if (eigen) {
-            td.classList.remove('liq-warn', 'liq-abw', 'liq-ok', 'liq-gebucht', 'liq-xmark', 'liq-faellig')
-            td.classList.add(eigen === 'ok' ? 'liq-ok' : 'liq-xmark')
-            if (eigen === 'ok') td.classList.add('liq-gebucht')
-            cell.title = eigen === 'ok' ? 'Von Hand als gebucht bestätigt.' : 'Von Hand als „Betrag stimmt nicht" markiert.'
-            return
-          }
-          const bs = LIQ_SUMMEN[parent.key] ? liqSummeStand(parent.key, m, out) : null
-          if (bs) {
-            td.classList.remove('liq-warn', 'liq-abw', 'liq-ok', 'liq-gebucht', 'liq-xmark', 'liq-faellig')
-            if (bs.ok) {
-              td.classList.add('liq-ok', 'liq-gebucht')
-              cell.title = `Buchung vom Konto: ${liqFmt(bs.geb)} € – stimmt mit der Tabelle überein.`
-            } else {
-              td.classList.add('liq-xmark')
-              cell.title = `Buchung vom Konto: ${liqFmt(bs.geb)} €, die Tabelle ergibt `
-                + `${liqFmt(bs.summe)} € (${bs.diff > 0 ? '+' : ''}${liqFmt(bs.diff)} € Unterschied). `
-                + LIQ_SUMMEN[parent.key].teile.length + ' Zeilen prüfen: Gruppe aufklappen.'
-            }
-            return
-          }
-          const staende = kinder.map(k => liqStand(k.key, m, out[k.key]?.[m] ?? 0, rec))
-          // Summenzeile (z. B. Miete): gebucht, sobald ALLE Teilzeilen mit Betrag
-          // gebucht sind – also Nettokaltmiete und Nebenkostenvorauszahlung,
-          // bzw. Zins und Tilgung. Rotes ! , sobald eine gebuchte Kindzeile
-          // vom Plan abweicht.
-          const gebucht = LIQ_SUMMEN[parent.key]
-            ? liqSummeGebucht(parent.key, m, rec, out)
-            : kinder.every(k => rec.ic[k.key + '|' + m] || liqMarke(k.key, m) === 'ok')
-          const abw = kinder.some(k => liqMarke(k.key, m) === 'x'
-            || (liqMarke(k.key, m) !== 'ok' && liqAbweichung(k.key, m, out[k.key]?.[m] ?? 0, rec)))
-          // Monat vorbei und Betrag steht, aber nicht alles gebucht → rot statt gelb
-          const faelligP = liqMonateHer(m) >= 1 && Math.abs(out[parent.key]?.[m] ?? 0) > 0.004 && !gebucht
-          if (zu && staende.includes('warn') && !gebucht && !faelligP) {
-            td.classList.add('liq-warn'); td.classList.remove('liq-ok', 'liq-gebucht', 'liq-abw')
-            return
-          }
-          if (abw) {
-            td.classList.add('liq-abw'); td.classList.remove('liq-gebucht', 'liq-ok', 'liq-warn', 'liq-faellig')
-            cell.title = 'Eine gebuchte Zeile weicht vom geplanten Wert ab – Gruppe aufklappen.'
-          } else if (gebucht) {
-            td.classList.add('liq-ok', 'liq-gebucht'); td.classList.remove('liq-warn', 'liq-faellig')
-            cell.title = 'Gebucht, weil ' + (LIQ_SUMMEN[parent.key] || { teile: kinder.map(k => k.key) }).teile
-              .map(k => (LIQ_ROWS.find(r => r.key === k) || {}).label || k).join(' und ')
-              + ' gebucht sind.'
-          } else if (faelligP) {
-            td.classList.add('liq-faellig'); td.classList.remove('liq-ok', 'liq-warn')
-            cell.title = 'Der Monat ist vorbei, hier ist noch nicht alles als gebucht markiert.'
-          } else if (zu && staende.length && staende.every(x => x === 'ok')) td.classList.add('liq-ok')
-        })
-      })
-    }
-
-    function liqOnEdit(cell) {
-      const { row, month } = cell.dataset
-      const def = LIQ_ROWS.find(r => r.key === row)
-      if (LIQ_SUMMEN[row] || cell.readOnly) return   // Summenzeilen sind fest
-      const roh = cell.value.trim()
-      const k = row + '|' + month
-      if (!liqData.formeln) liqData.formeln = {}
-      // Formel: Ergebnis speichern, Formel daneben merken. Unvollständige
-      // Formeln (noch beim Tippen) ändern nichts.
-      if (roh.startsWith('=')) {
-        const n = liqFormelWert(roh)
-        if (n === null) return
-        const store = liqStore(row)
-        if (!store[row]) store[row] = {}
-        store[row][month] = n
-        liqData.formeln[k] = { f: roh, v: n }
-        clearTimeout(liqEditTimer)
-        liqEditTimer = setTimeout(liqRefreshCells, 350)
-        scheduleSave('l')
-        return
-      }
-      // Rechenzeichen ohne „=" gelten nicht – beim Verlassen wird zurückgesetzt
-      if (roh && liqHatRechenzeichen(roh)) return
-      delete liqData.formeln[k]
-      const n = liqParse(cell.value)
-      if (def.type === 'input') {
-        if (!liqData.cells[row]) liqData.cells[row] = {}
-        if (cell.value.trim() === '' || n === null) delete liqData.cells[row][month]
-        else liqData.cells[row][month] = n
-      } else {
-        if (!liqData.overrides[row]) liqData.overrides[row] = {}
-        if (cell.value.trim() === '' || n === null) delete liqData.overrides[row][month]
-        else liqData.overrides[row][month] = n
-      }
-      clearTimeout(liqEditTimer)
-      liqEditTimer = setTimeout(liqRefreshCells, 350)
-      scheduleSave('l')
-    }
-
-
 
     // ════════════════════════════════════════
     // TO-DOS
@@ -3362,7 +2717,7 @@
           return
         }
         // Ziel-Darlehen merken, bevor das Fenster zugeht
-        const dn = Math.min(liqDarlehenAnzahl(),
+        const dn = Math.min(DMAX,
           Math.max(1, Number((document.getElementById('liqImportDarlehen') || {}).value) || 1))
         const zinsKey = dK('zins', dn), tilgKey = dK('tilgung', dn)
         liqCloseImport()
@@ -3376,15 +2731,17 @@
         if (luecken > 0) warn += `\n⚠ ${luecken} Monat(e) im Zeitraum wurden nicht erkannt und bleiben leer.`
         if (skipped > 0) warn += `\n⚠ ${skipped} Zeile(n) konnten nicht zugeordnet werden.`
         if (warn) warn += '\n'
-        const ziel = liqDarlehenAnzahl() > 1 ? ` für Darlehen ${dn}` : ''
-        if (!confirm(`${entries.length} Monatsraten erkannt (${fmtM(first.month)} bis ${fmtM(last.month)}).${warn}\nErste Rate ${fmtM(first.month)}: Zins ${liqFmt(first.zins)} €, Tilgung ${liqFmt(first.tilgung)} €\nLetzte Rate ${fmtM(last.month)}: Zins ${liqFmt(last.zins)} €, Tilgung ${liqFmt(last.tilgung)} €\n\nZins und Tilgung${ziel} übernehmen? Bestehende Werte dieser Monate werden überschrieben.`)) return
-        if (!liqData.cells[zinsKey]) liqData.cells[zinsKey] = {}
-        if (!liqData.cells[tilgKey]) liqData.cells[tilgKey] = {}
+        const ziel = dn > 1 ? ` für Darlehen ${dn}` : ''
+        if (!confirm(`${entries.length} Monatsraten erkannt (${fmtM(first.month)} bis ${fmtM(last.month)}).${warn}\nErste Rate ${fmtM(first.month)}: Zins ${liqFmt(first.zins)} €, Tilgung ${liqFmt(first.tilgung)} €\nLetzte Rate ${fmtM(last.month)}: Zins ${liqFmt(last.zins)} €, Tilgung ${liqFmt(last.tilgung)} €\n\nAls Vorschlag für die Aufteilung der Darlehensbuchungen${ziel} übernehmen?`)) return
+        // Nur Vorlage für die Aufteilung der Buchungen, nicht für die Tabelle
+        if (!liqData.tilgungsplan) liqData.tilgungsplan = {}
+        const tp = liqData.tilgungsplan
+        if (!tp[zinsKey]) tp[zinsKey] = {}
+        if (!tp[tilgKey]) tp[tilgKey] = {}
         entries.forEach(e => {
-          liqData.cells[zinsKey][e.month] = -Math.abs(e.zins)
-          liqData.cells[tilgKey][e.month] = -Math.abs(e.tilgung)
+          tp[zinsKey][e.month] = -Math.abs(e.zins)
+          tp[tilgKey][e.month] = -Math.abs(e.tilgung)
         })
-        liqRefreshCells()
         scheduleSave('l')
       } catch (err) {
         resetDrop()
@@ -3482,7 +2839,7 @@
       if (!error && type === 'l' && IE_EMBED && window.parent !== window) {
         try { window.parent.postMessage({ typ: 'ie-liq-gespeichert', id: id, liquiditaet: liqData }, location.origin) } catch (e) {}
       }
-      if (!ind) return
+      if (!ind) return !error
       if (!error) {
         ind.textContent = '✓ Gespeichert'; ind.className = 'save-indicator saved'
         setTimeout(() => { ind.textContent = ''; ind.className = 'save-indicator' }, 2500)
@@ -3490,6 +2847,7 @@
         ind.textContent = '⚠ Fehler beim Speichern'; ind.className = 'save-indicator'; ind.style.color = 'var(--red)'
         setTimeout(() => { ind.textContent = ''; ind.style.color = '' }, 4000)
       }
+      return !error
     }
 
 
@@ -3652,8 +3010,6 @@
     }
 
     // Steht dieser Betrag schon als Buchung in der Liquiditätsplanung?
-    // Eine Buchung ist eine Zelle aus dem Kontoauszug oder von Hand mit dem
-    // grünen Haken bestätigt; alles andere gilt als Planung.
     function nkGebucht(betrag) {
       const soll = Math.abs(Number(betrag) || 0)
       if (!liqData || soll < 0.005) return null
@@ -3698,7 +3054,7 @@
         : `In der Liquiditätsplanung als Buchung erfasst (${monat}) – klicken, um es von Hand zu ändern.`
       const titelX = hand !== undefined
         ? 'Von Hand als „nicht gebucht" markiert – klicken für „gebucht".'
-        : 'In der Liquiditätsplanung noch nicht als Buchung erfasst. Betrag dort in der Zeile „Nebenkostenabrechnung" eintragen, die Zelle per Rechtsklick (am Handy: gedrückt halten) als gebucht markieren – oder hier klicken.'
+        : 'In der Liquiditätsplanung noch nicht gebucht. Dort die Bankbuchung der Kategorie „Nebenkostenabrechnung" zuordnen – oder hier klicken.'
       const status = Math.abs(Number(betrag) || 0) < 0.005 ? '' : (gebucht
         ? `<button type="button" class="nk-status-ok" title="${esc(titelOk)}" onclick="nkBuchungUmschalten('${bereich || ''}')">✓ gebucht</button>`
         : `<button type="button" class="nk-status-x" title="${esc(titelX)}" onclick="nkBuchungUmschalten('${bereich || ''}')">✕ nicht gebucht</button>`)
@@ -4287,7 +3643,6 @@
         const klapp = () => {
           const jetztZu = sec.classList.toggle('zu')
           if (!jetztZu && def.key === 'liquiditaet' && typeof liqScrollToNow === 'function') liqScrollToNow()
-          if (!jetztZu && def.key === 'liquiditaet' && typeof liqStartAnbieten === 'function') liqStartAnbieten()
           if (!jetztZu && def.key === 'uebersicht') renderUebersicht()
         }
         sec.querySelector('.ie-sec-head').addEventListener('click', e => {
@@ -4576,13 +3931,14 @@
       const jahre = X.zehnJahre([p])
       const daten = X.jahresDaten([pw], jahre)
       const akt = daten.findIndex(d => d.heute)
-      const cfr = X.cfSchritte([p], m)
+      const kM = C.kennzahlMonat()   // letzter abgeschlossener Monat
+      const cfr = X.cfSchritte([p], kM)
 
       chEl.innerHTML =
         K.karte({ id: 'ubWert', titel: 'Wert und Finanzierung',
           info: 'Wert der Immobilie zum Jahresende, aufgeteilt in Eigenkapital und Restschuld. Spätere Jahre sind eine Prognose aus der Werteinstellung.',
           legende: [{ c: F.GOLD, t: 'Eigenkapital' }, { c: F.BLAU, t: 'Restschuld' }] }) +
-        K.karte({ id: 'ubCf', titel: 'Cashflow im ' + X.monatName(m, true),
+        K.karte({ id: 'ubCf', titel: 'Cashflow im ' + X.monatName(kM, true),
           hero: { wert: formatEur(cfr.cf), klasse: cfr.cf < -0.004 ? 'red' : 'green' } })
 
       K.saeulen(chEl.querySelector('#ubWert .pc-plot'), {
@@ -4594,8 +3950,8 @@
         tipTitel: i => daten[i].jahr + (daten[i].prognose ? ' · Prognose' : ''),
         tipExtra: i => [{ c: F.INK2, t: 'Wert', v: formatEur(daten[i].wert) }],
       })
-      K.wasserfall(chEl.querySelector('#ubCf .pc-plot'), { aria: 'Cashflow im laufenden Monat', schritte: cfr.schritte,
-        leerText: 'Für diesen Monat ist nichts geplant.',
+      K.wasserfall(chEl.querySelector('#ubCf .pc-plot'), { aria: 'Cashflow im letzten abgeschlossenen Monat', schritte: cfr.schritte,
+        leerText: 'Für diesen Monat ist nichts gebucht.',
         // ausgeschrieben mit Tausenderpunkt statt „2k", wie in der Portfolioübersicht
         achseFormat: function (v) { return Math.round(v).toLocaleString('de-DE') } })
     }

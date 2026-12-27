@@ -106,6 +106,7 @@
 
   function letzteMieterhoehung (p) {
     var lq = (p && p.liquiditaet) || {}
+    if (window.IECalc && window.IECalc.umstellen) window.IECalc.umstellen(lq)
     var roh = Object.keys((lq.cells || {}).nkm || {})
       .concat(Object.keys((lq.overrides || {}).nkm || {}))
     var monate = []
@@ -114,9 +115,15 @@
     })
     monate.sort()
 
+    // Mieten aus der Zeit vor der ersten Bankbuchung (früher erfasst), damit
+    // eine ältere Mieterhöhung nicht verloren geht
+    var arch = lq.archiv || {}, alt = { cells: arch.cells, overrides: arch.overrides }
+    var erste = monate[0] || monatPlus(String(arch.am || '2000-01').slice(0, 7), 1)
+    var frueher = Object.keys((alt.cells || {}).nkm || {}).filter(function (m) { return /^\d{4}-\d{2}$/.test(m) && m < erste }).sort()
+
     var beginn = null, erhoehung = null, vorher = 0
-    monate.forEach(function (m) {
-      var v = nkmWert(lq, m)
+    frueher.concat(monate).forEach(function (m) {
+      var v = nkmWert(m < erste ? alt : lq, m)
       if (v <= 0.004) return
       if (!beginn) beginn = m
       else if (v > vorher + 0.5) erhoehung = m
@@ -137,36 +144,12 @@
     return 'letzte Erhöhung am ' + datumSchreiben(b.datum)
   }
 
-  /* Gilt eine Zeile in einem Monat als gebucht?
-     Gebucht ist eine Zahl, die aus dem Kontoauszug stammt oder in der
-     Tabelle von Hand mit dem grünen Haken bestätigt wurde. Alles andere
-     ist Planung. */
-  function zeileGebucht (lq, zeile, monat) {
-    var ic = lq.importedCells || {}
-    var marken = lq.marken || {}
-    var k = zeile + '|' + monat
-    return !!ic[k] || marken[k] === 'ok'
-  }
-  function artGebucht (lq, art, monat) {
-    var bb = (lq.bankBuchungen || {})[monat] || {}
-    var hand = (lq.gebucht || {})[monat] || {}
-    if (art === 'miete') {
-      return hand.miete === true || bb.miete !== undefined ||
-        ['miete', 'nkm', 'nk'].some(function (z) { return zeileGebucht(lq, z, monat) })
-    }
-    if (art === 'weitereMiete') return zeileGebucht(lq, 'weitereMiete', monat)
-    if (art === 'hausgeld') return hand.hausgeld === true || zeileGebucht(lq, 'hausgeld', monat)
-    // Darlehen (alle Darlehen der Immobilie zusammen)
-    var C = window.IECalc
-    var max = (C && C.DARLEHEN_MAX) || 5
-    var k = function (b, n) { return C ? C.dKey(b, n) : (n === 1 ? b : b + n) }
-    var zeilen = []
-    for (var n = 1; n <= max; n++) {
-      zeilen.push(k('bankrate', n), k('zins', n), k('tilgung', n))
-      if (bb[k('bankrate', n)] !== undefined) return true
-    }
-    return hand.bank === true ||
-      zeilen.some(function (z) { return zeileGebucht(lq, z, monat) })
+  /* Welche Kategorien der Bankbuchungen gehören zu einer Erinnerung? */
+  function artZeilen (art) {
+    var C = window.IECalc, out = [], n
+    if (art === 'hausgeld') { for (n = 1; n <= C.HAUSGELD_MAX; n++) out.push(C.dKey('hausgeld', n)); return out }
+    if (art === 'darlehen') { for (n = 1; n <= C.DARLEHEN_MAX; n++) out.push(C.dKey('bankrate', n)); return out }
+    return [art]
   }
 
   // Ist die Nebenkostenabrechnung für ein Jahr schon in Arbeit?
@@ -194,6 +177,7 @@
       var e = einstellungen(p)
       var name = p.bezeichnung || 'Immobilie'
       var lq = p.liquiditaet || {}
+      if (C && C.umstellen) C.umstellen(lq)
 
       var weg = {}
       e.weg.forEach(function (k) { weg[k] = true })
@@ -232,7 +216,8 @@
         }
       }
 
-      // 3) Abgelaufener Monat ohne alle erwarteten Buchungen
+      // 3) Erwartete Buchung fehlt: in einem der drei Vormonate gebucht, in diesem
+      //    Monat noch nicht
       if (C && lq.cells) {
         // Der laufende Monat zählt mit: ob eine Buchung fehlt, entscheidet
         // der je Art eingestellte Tag im Monat.
@@ -241,16 +226,10 @@
         for (var i = 0; i <= (opt.monate || 3); i++) monate.push(monatPlus(jetztM, -i))
         monate.forEach(function (m) {
           if (C.uebernahme(p) > m) return
-          var t = C.cfTeile(p, m)
-          var erwartet = {
-            miete: Math.abs(t.miete) > 0.004,
-            weitereMiete: Math.abs(t.weitereMiete) > 0.004,
-            hausgeld: Math.abs(t.hausgeld) > 0.004,
-            darlehen: Math.abs(t.bankrate) > 0.004,
-          }
-          Object.keys(erwartet).forEach(function (art) {
-            if (!erwartet[art] || !e.buchungen[art]) return
-            if (artGebucht(lq, art, m)) return
+          ;['miete', 'weitereMiete', 'hausgeld', 'darlehen'].forEach(function (art) {
+            if (!e.buchungen[art]) return
+            var fehlt = artZeilen(art).some(function (z) { return C.erwartet(p, z, m) && !C.istGebucht(p, z, m) })
+            if (!fehlt) return
             // Erst ab dem eingestellten Tag des jeweiligen Monats erinnern –
             // beim Darlehen ab dem eingestellten Tag des Folgemonats
             var tag = e.buchungenTag[art]

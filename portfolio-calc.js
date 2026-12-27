@@ -66,8 +66,93 @@
     return geaendert
   }
 
-  function zellen (p) { if (p.liquiditaet) summenBereinigen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.cells) || {} }
-  function ovs (p)    { if (p.liquiditaet) summenBereinigen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.overrides) || {} }
+  /* Seit Dezember 2026 stehen in den Tabellen nur noch zugeordnete Bank-
+     buchungen: keine Planung, keine Eingaben von Hand. Beim ersten Laden
+     wandern alle früheren Werte nach lq.archiv (dort bleiben sie erhalten),
+     stehen bleibt nur, was aus einer zugeordneten Buchung stammt.
+     Gibt true zurück, wenn umgestellt wurde. */
+  function umstellen (lq) {
+    if (!lq || lq.nurBuchungen) return false
+    summenBereinigen(lq)
+    var alt = {}, bz = lq.bankZellen || {}
+    ;['cells', 'overrides', 'importedCells', 'planWerte', 'bankBuchungen', 'marken', 'gebucht', 'formeln', 'imported',
+      'bankZellen', 'darlehen', 'darlehen2'].forEach(function (k) {
+      if (lq[k] !== undefined) alt[k] = lq[k]
+      delete lq[k]
+    })
+    alt.am = new Date().toISOString().slice(0, 10)
+    lq.archiv = alt
+    lq.cells = {}; lq.overrides = {}; lq.importedCells = {}; lq.bankBuchungen = {}
+    Object.keys(bz).forEach(function (k) {
+      var t = k.split('|'), summe = bz[k].art === 'summe'
+      var v = summe ? ((alt.bankBuchungen || {})[t[1]] || {})[t[0]] : ((alt.cells || {})[t[0]] || {})[t[1]]
+      if (v === undefined) return
+      var ziel = summe ? lq.bankBuchungen : lq.cells, a = summe ? t[1] : t[0], b = summe ? t[0] : t[1]
+      if (!ziel[a]) ziel[a] = {}
+      ziel[a][b] = v
+      lq.importedCells[k] = true
+    })
+    lq.nurBuchungen = true
+    return true
+  }
+
+  // Dasselbe für die Tabelle „Administrativ"
+  function umstellenAdm (a) {
+    if (!a || a.nurBuchungen) return false
+    var alt = { am: new Date().toISOString().slice(0, 10) }, bz = a.bankZellen || {}
+    ;['einzahlungEk', 'ausgaben', 'formeln', 'bankZellen'].forEach(function (k) {
+      if (a[k] !== undefined) alt[k] = a[k]
+      delete a[k]
+    })
+    a.archiv = alt
+    Object.keys(bz).forEach(function (k) {
+      var t = k.split('|'), v = (alt[t[0]] || {})[t[1]]
+      if (v === undefined) return
+      if (!a[t[0]]) a[t[0]] = {}
+      a[t[0]][t[1]] = v
+    })
+    a.nurBuchungen = true
+    return true
+  }
+
+  // Frühere Werte einer Zeile – nur für Stammdaten, die kein Kontoumsatz sind
+  function archivZeile (p, key) {
+    var a = (p.liquiditaet && p.liquiditaet.archiv) || {}
+    return (a.cells && a.cells[key]) || {}
+  }
+
+  // Monatliche Kennzahlen (Miete, Cashflow, Raten) gelten für den letzten
+  // abgeschlossenen Monat: der laufende ist erst am Ende vollständig gebucht.
+  function kennzahlMonat () { return monatPlus(jetztMonat(), -1) }
+
+  // Zeitraum der Tabelle: ab sechs Monaten vor der Übernahme (früher, wenn es
+  // ältere Buchungen gibt) bis zwölf Monate nach heute
+  function planZeitraum (p) {
+    var start = monatPlus((stichtag(p) || p.kaufdatum || new Date().toISOString()).slice(0, 7), -6)
+    var ende = monatPlus(jetztMonat(), 12)
+    Object.keys((p.liquiditaet && p.liquiditaet.importedCells) || {}).forEach(function (k) {
+      var m = k.split('|')[1]
+      if (!/^\d{4}-\d{2}$/.test(m || '')) return
+      if (m < start) start = m
+      if (m > ende) ende = m
+    })
+    if (start > ende) start = ende
+    return { start: start, count: monatDiff(ende, start) + 1 }
+  }
+
+  // Ist eine Kategorie (miete, hausgeld2, bankrate …) in einem Monat gebucht?
+  function istGebucht (p, key, m) {
+    return !!((p.liquiditaet && p.liquiditaet.importedCells) || {})[key + '|' + m]
+  }
+  // Wird sie erwartet? Ja, wenn sie in einem der drei Vormonate gebucht wurde.
+  function erwartet (p, key, m) {
+    if (m > jetztMonat()) return false
+    for (var i = 1; i <= 3; i++) if (istGebucht(p, key, monatPlus(m, -i))) return true
+    return false
+  }
+
+  function zellen (p) { if (p.liquiditaet) umstellen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.cells) || {} }
+  function ovs (p)    { if (p.liquiditaet) umstellen(p.liquiditaet); return (p.liquiditaet && p.liquiditaet.overrides) || {} }
 
   function wert1 (p, key, m) { return Number(zellen(p)[key] && zellen(p)[key][m]) || 0 }
 
@@ -90,9 +175,14 @@
     return s
   }
 
-  // Kaufpreis: bevorzugt aus der Liquiditätsplanung, sonst aus den Stammdaten
+  // Kaufpreis: bevorzugt aus den Buchungen, sonst aus den Stammdaten
   function kaufpreis (p) {
-    return Math.abs(summeAlle(p, 'kaufpreis')) || Number(p.kaufpreis) || 0
+    var ausZeile = Math.abs(summeAlle(p, 'kaufpreis')) || Number(p.kaufpreis)
+    if (ausZeile) return ausZeile
+    // Nie über das Konto gezahlt und nicht in den Stammdaten: früher erfasster Wert
+    var a = archivZeile(p, 'kaufpreis'), s = 0
+    for (var k in a) s += Number(a[k]) || 0
+    return Math.abs(s)
   }
 
   // Monat der Übernahme
@@ -100,6 +190,7 @@
     if (p.kaufdatum) return String(p.kaufdatum).slice(0, 7)
     var c = zellen(p).kaufpreis || {}
     var keys = Object.keys(c).sort()
+    if (!keys.length) keys = Object.keys(archivZeile(p, 'kaufpreis')).sort()
     if (keys.length) return keys[0]
     return (p.liquiditaet && p.liquiditaet.startMonth) || jetztMonat()
   }
@@ -164,6 +255,10 @@
       if (/^\d{4}-\d{2}$/.test(k) && keys.indexOf(k) === -1) keys.push(k)
     })
     keys.sort()
+    // Die Miete beim Kauf liegt oft vor der ersten Bankbuchung
+    var a = archivZeile(p, 'nkm')
+    var alt = Object.keys(a).filter(function (k) { return !keys.length || k < keys[0] }).sort()
+    for (var j = 0; j < alt.length; j++) if (Math.abs(Number(a[alt[j]]) || 0) > 0.004) return Math.abs(Number(a[alt[j]]))
     for (var i = 0; i < keys.length; i++) {
       var v = nkmMonat(p, keys[i])
       if (v > 0.004) return v
@@ -348,5 +443,7 @@
     nkmBis: nkmBis, ersteNkm: ersteNkm, kaufFaktor: kaufFaktor,
     wert: wert, aktuellerWert: aktuellerWert, wertEinstellung: wertEinstellung, restschuld: restschuld, cfTeile: cfTeile, reihe: reihe,
     summeAlle: summeAlle, summeBis: summeBis, summenBereinigen: summenBereinigen,
+    umstellen: umstellen, umstellenAdm: umstellenAdm, kennzahlMonat: kennzahlMonat, planZeitraum: planZeitraum,
+    istGebucht: istGebucht, erwartet: erwartet,
   }
 })()

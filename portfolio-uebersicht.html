@@ -317,6 +317,8 @@
     #bkListe .bk-offenbox.liq-auf { margin-top: 14px; }
     .bk-zahl { margin-left: auto; min-width: 26px; text-align: center; padding: 4px 9px; border-radius: 50px; font-size: 0.78rem; font-weight: 600;
       color: var(--gold); border: 1px solid rgba(211,172,95,0.4); background: rgba(211,172,95,0.08); }
+    .bk-offenbox .lp-name { color: var(--red); }
+    .bk-offenbox .bk-zahl:not(.null) { color: var(--red); border-color: rgba(239,107,107,0.4); background: rgba(239,107,107,0.08); }
     .bk-zahl.null { color: var(--muted); border-color: rgba(255,255,255,0.188); background: none; }
     .bk-offenbox .bk-table-wrap { margin-top: 0; }
     .bk-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
@@ -326,6 +328,8 @@
     .bk-filter .bk-sel { width: 190px; max-width: none; }
     .bk-filter .bk-teil { padding: 0; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 2px; }
     .bk-weitere { margin-top: 12px; }
+    .bk-rolle { max-height: min(560px, 70vh); overflow-y: auto; overscroll-behavior: contain; }
+    .bk-rolle thead th { position: sticky; top: 0; z-index: 2; }
     .bk-buch { table-layout: fixed; min-width: 860px; }
     .bk-buch th:nth-child(1) { width: 104px; } .bk-buch th:nth-child(3) { width: 126px; }
     .bk-buch th:nth-child(4) { width: 200px; } .bk-buch th:nth-child(5) { width: 236px; } .bk-buch th:nth-child(6) { width: 82px; }
@@ -335,17 +339,29 @@
     .bk-zweck { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
     .bk-teil { display: block; background: none; border: 0; padding: 5px 2px 0; text-align: left; color: var(--muted);
       font: 400 0.72rem/1.4 'Inter', sans-serif; cursor: pointer; }
-    .bk-teil:hover { color: var(--white); } .bk-teil b { color: var(--gold); font-weight: 500; }
+    .bk-teil:hover { color: var(--white); }
+    .bk-split { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; margin-top: 6px; padding: 6px 9px; text-align: left;
+      background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 7px; color: var(--muted);
+      font: 400 0.72rem/1.45 'Inter', sans-serif; cursor: pointer; }
+    .bk-split i { font-style: normal; color: var(--white); } .bk-split span { white-space: nowrap; }
+    .bk-split b { margin-left: auto; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
+    .bk-split:hover { border-color: rgba(211,172,95,0.5); } .bk-split:hover b { color: var(--gold); }
+    .bk-split.offen { border-color: rgba(211,172,95,0.5); } .bk-split.offen b { color: var(--gold); }
+    .bk-auft { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 13px 15px; margin: 4px 0 2px; }
+    .bk-auft-t { font-size: 0.86rem; font-weight: 600; margin-bottom: 11px; }
+    .bk-rest { font-size: 0.76rem; color: var(--muted); } .bk-rest.ok { color: var(--green); } .bk-rest.err { color: var(--red); }
     .bk-akt { white-space: nowrap; text-align: right; }
     .bk-haken { display: inline-block; width: 28px; text-align: center; color: var(--green); font-weight: 700; }
     .bk-mehr { width: 28px; height: 28px; border-radius: 7px; background: transparent; cursor: pointer; font: 600 0.82rem/1 'Inter', sans-serif; }
     .bk-mehr { border: 0; color: var(--muted); } .bk-mehr:hover { color: var(--white); }
     .bk-auf .bk-mehr { transform: rotate(180deg); }
     .bk-table tr.bk-det td { border-top: 0; padding: 2px 14px 16px; white-space: normal; }
-    .bk-voll, .bk-fehlt { margin: 0 0 12px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
-    .bk-fehlt { color: var(--gold); }
-    .bk-felder { display: flex; gap: 14px; flex-wrap: wrap; }
-    .bk-felder label { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--muted); width: 190px; }
+    .bk-voll { margin: 0 0 12px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+    .bk-felder { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+    .bk-fuss { display: flex; align-items: center; gap: 14px; margin-top: 10px; } .bk-fuss:empty { display: none; }
+    .bk-fuss .bk-teil { margin-left: auto; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+    .bk-auf .bk-split, .bk-auf .bk-kat .bk-teil { display: none; }
+    .bk-felder label { display: flex; flex-direction: column; gap: 6px; font-size: 0.74rem; color: var(--muted); width: 158px; }
     .bk-betrag { text-align: right; }
 
     /* ── Monatswechsel ── */
@@ -418,6 +434,10 @@
     .liq-auf .liq-scroll { border: none; border-top: 1px solid rgba(255,255,255,0.088); border-radius: 0 0 12px 12px; max-height: 620px; }
     .liq-cell { color: var(--white); }
     .liq-cell:not(.neg):not(.pos) { color: var(--muted); }
+    span.liq-cell, button.liq-cell { display: block; box-sizing: border-box; min-width: 100px; width: 100% !important; min-height: 32px; line-height: 16px; }
+    button.liq-cell { background: transparent; border: 0; font-family: inherit; cursor: pointer; }
+    button.liq-cell:hover, button.liq-cell:focus-visible { background: rgba(211,172,95,0.1); }
+    .bs-dot:disabled { cursor: default; } .bs-dot:disabled:hover { transform: none; }
     .liq-auf .liq-label { min-width: 230px; }
 
     /* ── Buchungsstatus ── */
@@ -465,7 +485,7 @@
       .bk-buch .bk-akt { grid-column: 3; grid-row: 3; }
       .bk-buch .bk-haken:empty { display: none; }
       .bk-buch tr.bk-det, .bk-buch tr.bk-det td { display: block; }
-      .bk-felder label { width: 100%; }
+      .bk-felder label { width: calc(50% - 6px); } .bk-felder .bk-btn-primary { flex: 1; min-height: 36px; }
       .bk-filter { width: 100%; } .bk-filter .bk-sel { width: calc(50% - 5px); }
       .bk-konto > div { width: 100%; }
       .mw-value { font-size: 1.35rem; }
@@ -595,7 +615,7 @@
     <div class="tab-content">
       <div class="section-head" style="margin-bottom:16px;">
         <h3>Übersicht</h3>
-        <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Kennzahlen je Immobilie (aktueller Monat aus der Liquiditätsplanung). Zeile anklicken, um die Immobilie zu öffnen.</span></span>
+        <span class="ie-info" tabindex="0" role="button" aria-label="Erklärung"><span class="ie-info-pop">Kennzahlen je Immobilie (letzter abgeschlossener Monat aus der Liquiditätsplanung). Zeile anklicken, um die Immobilie zu öffnen.</span></span>
       </div>
       <div class="ov-table-wrap" id="ovTableWrap"></div>
     </div>
@@ -649,7 +669,7 @@
 
       <!-- Gesamtportfolio, Administrativ und Immobilien stehen dicht untereinander -->
       <div class="kpi-group lp-gruppe">
-        <div class="kpi-group-title">Planung</div>
+        <div class="kpi-group-title">Tabellen</div>
         <details class="liq-auf lp-prop" id="liqAuf">
           <summary>
             <span class="liq-auf-chev">▾</span>
@@ -765,6 +785,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="portfolio-calc.js"></script>
   <script src="ie-benachrichtigungen.js"></script>
+  <script src="liq-buchungen.js"></script>
   <script src="ie-charts.js"></script>
   <script src="portfolio-charts.js"></script>
   <script src="jszip.min.js"></script>
@@ -843,24 +864,39 @@
       loadAll()
     })
 
+    // Gleicher Zeitraum wie in der Tabelle der Immobilie
+    function liqZeitraumSetzen(p) {
+      if (!p.liquiditaet) return
+      const z = window.IECalc.planZeitraum(p)
+      p.liquiditaet.startMonth = z.start
+      p.liquiditaet.monthCount = z.count
+    }
+
     async function loadAll() {
       const [{ data: props }, { data: ov }] = await Promise.all([
         sb.from('portfolio').select('*').order('created_at', { ascending: true }),
         sb.from('portfolio_overview').select('*').eq('user_id', currentUserId).maybeSingle(),
       ])
       properties = props || []
-      // Früher überschriebene Summenzeilen (Miete, Darlehen) einmalig auflösen und speichern
-      properties.forEach(p => {
-        if (p.liquiditaet && window.IECalc && window.IECalc.summenBereinigen(p.liquiditaet)) {
-          sb.from('portfolio').update({ liquiditaet: p.liquiditaet }).eq('id', p.id)
-            .then(({ error }) => { if (error) console.error('Summenzeilen bereinigen fehlgeschlagen:', error) })
-        }
-      })
+      // Einmalig: Tabellen enthalten nur noch zugeordnete Bankbuchungen, frühere
+      // Werte wandern ins Archiv
+      await Promise.all(properties.map(async p => {
+        const neu = window.IECalc.umstellen(p.liquiditaet)
+        liqZeitraumSetzen(p)
+        if (!neu) return
+        const { error } = await sb.from('portfolio').update({ liquiditaet: p.liquiditaet }).eq('id', p.id)
+        if (error) console.error('Umstellung auf Bankbuchungen:', error)
+      }))
       if (ov) overview = {
         kontakte: ov.kontakte || [], todos: ov.todos || [], notes: ov.notes || '',
         kontostand: ov.kontostand, kontostandDatum: ov.kontostand_datum,
         regeln: ov.zuordnung_regeln || [],
         administrativ: ov.administrativ || {},
+      }
+      if (window.IECalc.umstellenAdm(overview.administrativ)) {
+        const { error } = await sb.from('portfolio_overview')
+          .upsert({ user_id: currentUserId, administrativ: overview.administrativ }, { onConflict: 'user_id' })
+        if (error) console.error('Umstellung auf Bankbuchungen:', error)
       }
 
       renderUebersicht()
@@ -884,13 +920,12 @@
     // ════════════════════════════════════════
     function liqStats(p) {
       const lq = p.liquiditaet
-      const nowM = new Date().toISOString().slice(0, 7)
+      const nowM = window.IECalc.kennzahlMonat()   // letzter abgeschlossener Monat
       if (!lq || !lq.cells) return { kaufpreis: p.kaufpreis || 0, nkm: p.kaltmiete || 0, cf: 0, liq: 0 }
       const cells = lq.cells, ovs = lq.overrides || {}
-      const sum = k => Object.values(cells[k] || {}).reduce((s, v) => s + (Number(v) || 0), 0)
       const c   = k => Number(cells[k]?.[nowM]) || 0
       const ov  = k => { const v = ovs[k]?.[nowM]; return (v === undefined || v === null || v === '') ? null : Number(v) }
-      const kaufpreis = Math.abs(sum('kaufpreis')) || p.kaufpreis || 0
+      const kaufpreis = window.IECalc.kaufpreis(p)
       const miete    = c('nkm') + c('nk')
       let bankrate = 0
       for (let n = 1; n <= DMAX; n++) {
@@ -1083,6 +1118,9 @@
     }
 
     // Aggregation über alle Immobilien
+    function gesamtGebucht() {
+      return Object.assign({}, admGebucht(), ...properties.map(p => window.IELiqBuchungen.gebuchteMonate(p.liquiditaet)))
+    }
     function aggregateLiq() {
       const perProp = properties
         .filter(p => p.liquiditaet && p.liquiditaet.cells && p.liquiditaet.startMonth)
@@ -1183,44 +1221,6 @@
 
     const liqFmt = n => new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100)
 
-    // In den Zellen darf gerechnet werden: „320+45,50", „1.200/12", „3*19,90".
-    // Erlaubt sind nur Ziffern, Komma, Punkt, Klammern und + - * /.
-    function ieZahl(s) {
-      let t = String(s).replace(/[\s€]/g, '')
-      if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
-      else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '')
-      const n = parseFloat(t)
-      return isNaN(n) ? null : n
-    }
-    // Formel „=…": Ergebnis oder null. Ohne „=" wird nicht gerechnet.
-    function ieFormelWert(s) {
-      const t = String(s || '').replace(/^\s*=/, '').replace(/[\s€]/g, '')
-      if (!t || !/^[-+*/().,\d]+$/.test(t)) return null
-      const norm = t.replace(/\d[\d.,]*/g, z => {
-        const n = ieZahl(z)
-        return n === null ? 'NaN' : String(n)
-      })
-      let n = null
-      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
-      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
-    }
-    const ieHatRechenzeichen = s => /[*/()]|.[+-]/.test(String(s || '').replace(/[\s€]/g, ''))
-
-    function ieRechnen(s) {
-      if (typeof s !== 'string') return null
-      const t = s.replace(/[\s€]/g, '')
-      if (!t) return null
-      if (!/[+*/]/.test(t) && !/.[-]/.test(t)) return null   // kein Rechenzeichen → normale Zahl
-      if (!/^[-+*/().,\d]+$/.test(t)) return null
-      const norm = t.replace(/\d[\d.,]*/g, z => {
-        const n = ieZahl(z)
-        return n === null ? 'NaN' : String(n)
-      })
-      let n = null
-      try { n = Function('"use strict";return (' + norm + ')')() } catch (e) { return null }
-      return (typeof n === 'number' && isFinite(n)) ? Math.round(n * 100) / 100 : null
-    }
-
     // ════════════════════════════════════════
     // ADMINISTRATIV
     // Zahlungen, die zu keiner einzelnen Immobilie gehören. Sie liegen in
@@ -1234,16 +1234,33 @@
       const a = overview.administrativ || {}
       return a[key] || {}
     }
+    // Monate mit mindestens einer administrativen Buchung
+    function admGebucht() {
+      const o = {}
+      ADM_ZEILEN.forEach(z => Object.keys(admZellen(z.key)).forEach(m => { o[m] = true }))
+      return o
+    }
+    // Eine Zelle der Tabellen; per Klick mit den Buchungen dahinter. „hand" gibt
+    // es nur in bearbeitbaren Tabellen: dort sind auch leere Zellen anklickbar.
+    function liqZelle(row, m, val, gebucht, hand) {
+      const eigen = hand && hand[row + '|' + m]
+      if (!eigen && !window.IELiqBuchungen.sichtbar(row, m, val, gebucht)) {
+        return hand && row !== 'guthaben'
+          ? `<button type="button" class="liq-cell" data-row="${row}" data-month="${m}" aria-label="Leer – eintragen"></button>`
+          : '<span class="liq-cell"></span>'
+      }
+      const cls = val < -0.004 ? 'neg' : (val > 0.004 ? 'pos' : '')
+      return `<button type="button" class="liq-cell ${cls}${eigen ? ' lb-hand' : ''}" data-row="${row}" data-month="${m}">${liqFmt(val)}</button>`
+    }
     function admMonate() {
       // Gleicher Zeitraum wie die Gesamttabelle, mindestens zwölf Monate um heute
       const heute = new Date().toISOString().slice(0, 7)
-      const vorhanden = new Set()
+      const vorhanden = new Set([heute, monatPlus(heute, 12)])
       ADM_ZEILEN.forEach(z => Object.keys(admZellen(z.key)).forEach(m => vorhanden.add(m)))
       properties.forEach(p => {
         const lq = p.liquiditaet
         if (lq && lq.startMonth) liqMonthList(lq.startMonth, lq.monthCount || 120).forEach(m => vorhanden.add(m))
       })
-      if (!vorhanden.size) return liqMonthList(monatPlus(heute, -6), 36)
       const sortiert = [...vorhanden].sort()
       return monthRange(sortiert[0], sortiert[sortiert.length - 1])
     }
@@ -1259,6 +1276,8 @@
       const det = document.getElementById('admAuf')
       if (det && !det.open) { admSummeZeigen(); return }
       const months = admMonate()
+      const gebucht = admGebucht()
+      const hand = (overview.administrativ || {}).manuell || {}
       const nowM = new Date().toISOString().slice(0, 7)
       const kopf = months.map(m => {
         const [y, mo] = m.split('-').map(Number)
@@ -1269,12 +1288,7 @@
         const tds = months.map(m => {
           const [, mo] = m.split('-').map(Number)
           const cls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
-          const wert = admZellen(z.key)[m]
-          const n = Number(wert) || 0
-          // Farbe wie in den anderen Tabellen, auch bei vergangenen Monaten
-          const vcls = n < -0.004 ? ' neg' : (n > 0.004 ? ' pos' : '')
-          return `<td class="${cls}"><input class="liq-cell adm-cell${vcls}" data-adm="${z.key}" data-month="${m}"
-                    placeholder="0" value="${wert !== undefined && wert !== '' ? liqFmt(n) : ''}" /></td>`
+          return `<td class="${cls}">${liqZelle(z.key, m, Number(admZellen(z.key)[m]) || 0, gebucht, hand)}</td>`
         }).join('')
         return `<tr class="liq-row-input"><td class="liq-label">${esc(z.label)}</td>${tds}</tr>`
       }).join('')
@@ -1285,119 +1299,22 @@
         const [, mo] = m.split('-').map(Number)
         const cls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
         ADM_ZEILEN.forEach(z => { stand += Number(admZellen(z.key)[m]) || 0 })
-        const vcls = stand < -0.004 ? 'neg' : (stand > 0.004 ? 'pos' : '')
-        return `<td class="${cls}"><div class="liq-cell ${vcls}">${liqFmt(stand)}</div></td>`
+        return `<td class="${cls}">${liqZelle('guthaben', m, stand, gebucht, hand)}</td>`
       }).join('')
       const spacer = `<tr class="liq-spacer"><td class="liq-label"></td>${months.map(() => '<td></td>').join('')}</tr>`
       const guthabenZeile = spacer +
         `<tr class="liq-row-calc liq-row-total liq-sep"><td class="liq-label">Guthaben</td>${guthabenTds}</tr>`
 
+      const links = scroll.querySelector('table') ? scroll.scrollLeft : null
       scroll.innerHTML = `<table class="liq-table">
           <thead><tr><th class="liq-label">Position</th>${kopf}</tr></thead>
           <tbody>${zeilen}${guthabenZeile}</tbody>
         </table>`
-      scroll.querySelectorAll('.adm-cell').forEach(c => {
-        c.addEventListener('change', () => admZelleGeaendert(c))
-        c.addEventListener('focus', () => {
-          // Formel zeigen, solange sie zum gespeicherten Wert passt
-          const f = admFormel(c.dataset.adm, c.dataset.month)
-          if (f) c.value = f
-          c.select()
-        })
-        c.addEventListener('blur', () => {
-          const w = admZellen(c.dataset.adm)[c.dataset.month]
-          c.value = w === undefined || w === '' ? '' : liqFmt(Number(w) || 0)
-        })
-        c.addEventListener('keydown', e => admKeyNav(e, c, months))
-      })
       // Beim ersten Zeichnen zum laufenden Monat scrollen
       const jetzt = scroll.querySelector('.liq-now')
-      if (jetzt) scroll.scrollLeft = Math.max(0, jetzt.offsetLeft - scroll.clientWidth / 2)
+      if (links !== null) scroll.scrollLeft = links
+      else if (jetzt) scroll.scrollLeft = Math.max(0, jetzt.offsetLeft - scroll.clientWidth / 2)
       admSummeZeigen()
-    }
-
-    // Pfeiltasten zwischen den Zellen – wie in der Liquiditätsplanung
-    function admKeyNav(e, cell, months) {
-      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return
-      const keys = ADM_ZEILEN.map(z => z.key)
-      let ri = keys.indexOf(cell.dataset.adm)
-      let mi = months.indexOf(cell.dataset.month)
-      const len = cell.value.length
-      const ganz = cell.selectionStart === 0 && cell.selectionEnd === len
-      if (e.key === 'ArrowUp') ri--
-      else if (e.key === 'ArrowDown' || e.key === 'Enter') ri++
-      else if (e.key === 'ArrowLeft')  { if (!ganz && cell.selectionStart > 0) return; mi-- }
-      else if (e.key === 'ArrowRight') { if (!ganz && cell.selectionEnd < len) return; mi++ }
-      if (ri < 0 || ri >= keys.length || mi < 0 || mi >= months.length) return
-      const ziel = document.querySelector(`.adm-cell[data-adm="${keys[ri]}"][data-month="${months[mi]}"]`)
-      if (!ziel) return
-      e.preventDefault()
-      ziel.focus()
-      ziel.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    }
-
-    // Gültige Formel einer Zelle (Ergebnis passt noch zum gespeicherten Wert) oder null
-    function admFormel(key, m) {
-      const f = ((overview.administrativ || {}).formeln || {})[key + '|' + m]
-      const w = admZellen(key)[m]
-      if (!f || w === undefined || w === '' || Math.abs(Number(w) - Number(f.v)) > 0.005) return null
-      return f.f
-    }
-
-    function admZelleGeaendert(cell) {
-      const key = cell.dataset.adm, m = cell.dataset.month
-      if (!overview.administrativ) overview.administrativ = {}
-      if (!overview.administrativ[key]) overview.administrativ[key] = {}
-      if (!overview.administrativ.formeln) overview.administrativ.formeln = {}
-      const formeln = overview.administrativ.formeln
-      const roh = cell.value.trim()
-      const istFormel = roh.startsWith('=')
-      const n = !roh ? null : (istFormel ? ieFormelWert(roh) : (ieHatRechenzeichen(roh) ? null : ieZahl(roh)))
-      // Unlesbare Formel oder Rechenzeichen ohne „=": nichts ändern
-      if (roh && n === null) {
-        const alt = admZellen(key)[m]
-        cell.value = document.activeElement === cell
-          ? (admFormel(key, m) || (alt === undefined ? '' : liqFmt(Number(alt) || 0)))
-          : (alt === undefined ? '' : liqFmt(Number(alt) || 0))
-        cell.classList.add('liq-fehler')
-        cell.title = istFormel ? 'Formel nicht lesbar – erlaubt sind Zahlen, + − * / und Klammern.'
-                               : 'Zum Rechnen bitte mit „=" beginnen, z. B. =320+45,50'
-        setTimeout(() => { cell.classList.remove('liq-fehler'); cell.title = '' }, 1800)
-        return
-      }
-      if (!roh) { delete overview.administrativ[key][m]; delete formeln[key + '|' + m] }
-      else {
-        overview.administrativ[key][m] = key === 'ausgaben' ? -Math.abs(n) : n
-        if (istFormel) formeln[key + '|' + m] = { f: roh, v: overview.administrativ[key][m] }
-        else delete formeln[key + '|' + m]
-      }
-      const w = overview.administrativ[key][m]
-      cell.value = w === undefined ? '' : (document.activeElement === cell && admFormel(key, m)) || liqFmt(w)
-      cell.classList.toggle('neg', (w || 0) < 0)
-      cell.classList.toggle('pos', (w || 0) > 0)
-      scheduleSave('adm')
-      admGuthabenAktualisieren()
-      admSummeZeigen()
-      renderLiquiditaet()
-    }
-
-    // Die Guthabenzeile neu rechnen, ohne die Tabelle neu zu zeichnen –
-    // sonst verliert die gerade bearbeitete Zelle den Fokus.
-    function admGuthabenAktualisieren() {
-      const scroll = document.getElementById('admScroll')
-      const zeile = scroll && scroll.querySelector('.liq-row-total')
-      if (!zeile) return
-      const months = admMonate()
-      const zellen = zeile.querySelectorAll('.liq-cell')
-      let stand = 0
-      months.forEach((m, i) => {
-        ADM_ZEILEN.forEach(z => { stand += Number(admZellen(z.key)[m]) || 0 })
-        const el = zellen[i]
-        if (!el) return
-        el.textContent = liqFmt(stand)
-        el.classList.toggle('neg', stand < -0.004)
-        el.classList.toggle('pos', stand > 0.004)
-      })
     }
 
     function admSummeZeigen() {
@@ -1411,6 +1328,7 @@
       const det = document.getElementById('liqAuf')
       if (det && !det.open) return   // erst beim Aufklappen zeichnen
       const { months, out } = aggregateLiq()
+      const gebucht = gesamtGebucht()
       if (!months.length) {
         scroll.innerHTML = '<div class="ov-empty">Noch keine Liquiditätsdaten in den Immobilien vorhanden.</div>'
         return
@@ -1439,8 +1357,7 @@
           const tcls = `${mo === 1 ? 'liq-yr' : ''}${m === nowM ? ' liq-now' : ''}`
           if (r.type === 'header') return `<td class="${tcls}"></td>`
           const val = out[r.key][m] ?? 0
-          const vcls = val < -0.004 ? 'neg' : (val > 0.004 ? 'pos' : '')
-          return `<td class="${tcls}"><div class="liq-cell ${vcls}">${liqFmt(val)}</div></td>`
+          return `<td class="${tcls}">${liqZelle(r.key, m, val, gebucht)}</td>`
         }).join('')
         const offen = r.toggle && liqOffeneGruppen.has(r.toggle)
         const label = r.toggle
@@ -2095,6 +2012,31 @@
     // LIQUIDITÄTSPLANUNG (aufklappbar) + EXCEL
     // ════════════════════════════════════════
     function initLiqAufklapp() {
+      const name = pid => pid === 'administrativ' ? 'Administrativ'
+        : (properties.find(p => String(p.id) === String(pid)) || {}).bezeichnung || null
+      const titel = (zeile, m) => {
+        const r = LIQ_ANZEIGE.concat(ADM_ZEILEN).find(x => x.key === zeile) || { label: zeile }
+        return r.label + (r.dn > 1 && r.sub ? ' (Darlehen ' + r.dn + ')' : '') + (m ? ' · ' + window.IECharts.monatName(m, true) : '')
+      }
+      const manuell = pid => pid === 'administrativ' ? (overview.administrativ || {}).manuell
+        : ((properties.find(p => String(p.id) === String(pid)) || {}).liquiditaet || {}).manuell
+      const klick = (id, extra) => document.getElementById(id).addEventListener('click', e => {
+        const c = e.target.closest('button.liq-cell')
+        if (!c) return
+        const { row, month } = c.dataset
+        window.IELiqBuchungen.zeigen(c, Object.assign({
+          titel: titel(row, month), zeilen: [row], monat: month, manuell, label: z => titel(z),
+          aufteilen: id => window.IEBank.oeffnen(id),
+        }, extra(month)))
+      })
+      klick('liqScroll', () => ({ ids: properties.map(p => p.id).concat(['administrativ']), name }))
+      klick('admScroll', month => ({
+        ids: ['administrativ'],
+        speichern: async werte => {
+          if (!window.IELiqBuchungen.bereit()) throw new Error('Buchungen nicht geladen – bitte Seite neu laden.')
+          try { await window.IEBank.admEintragen(month, werte) } catch (e) { console.error(e); throw new Error('Nicht gespeichert, bitte erneut versuchen.') }
+        },
+      }))
       const adm = document.getElementById('admAuf')
       if (adm) adm.addEventListener('toggle', () => { if (adm.open) renderAdministrativ() })
       const det = document.getElementById('liqAuf')
@@ -2104,7 +2046,7 @@
       if (btn) btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); liqExportExcel() })
     }
 
-    // ── Eine bearbeitbare Planung je Immobilie ──
+    // ── Eine Tabelle je Immobilie ──
     // Die Tabelle ist die der Immobilienseite (immobilie.html?embed=liquiditaet),
     // eingebettet – damit gibt es die Bearbeitungslogik nur einmal.
     let liqPropsGebaut = false
@@ -2139,7 +2081,7 @@
           if (!det.open) return
           const wrap = det.querySelector('.lp-frame-wrap')
           if (wrap.querySelector('iframe')) return
-          wrap.innerHTML = '<div class="lp-lade">Planung wird geladen …</div>'
+          wrap.innerHTML = '<div class="lp-lade">Tabelle wird geladen …</div>'
           const f = document.createElement('iframe')
           f.className = 'lp-frame'
           f.title = 'Liquiditätsplanung ' + (p.bezeichnung || 'Immobilie')
@@ -2166,12 +2108,13 @@
       }
     }
 
-    // Cashflow des laufenden Monats in der Kopfzeile jeder Immobilie
+    // Cashflow des letzten abgeschlossenen Monats in der Kopfzeile jeder Immobilie
     function liqPropsKopfzeilen() {
+      const cfMonat = window.IECharts.monatName(window.IECalc.kennzahlMonat(), true)
       const gCf = document.getElementById('liqGesamtCf')
       if (gCf) {
         const summe = properties.reduce((x, p) => x + liqStats(p).cf, 0)
-        gCf.innerHTML = 'Cashflow aktueller Monat<b class="' + (summe < -0.004 ? 'neg' : 'pos') + '">' + formatEur(summe) + '</b>'
+        gCf.innerHTML = 'Cashflow ' + cfMonat + '<b class="' + (summe < -0.004 ? 'neg' : 'pos') + '">' + formatEur(summe) + '</b>'
       }
       const gAnz = document.getElementById('liqGesamtAnzahl')
       if (gAnz) gAnz.textContent = properties.length === 1 ? '1 Immobilie' : properties.length + ' Immobilien'
@@ -2180,7 +2123,7 @@
         const el = det.querySelector('.lp-cf')
         if (!p || !el) return
         const cf = liqStats(p).cf
-        el.innerHTML = 'Cashflow aktueller Monat<b class="' + (cf < -0.004 ? 'neg' : 'pos') + '">' + formatEur(cf) + '</b>'
+        el.innerHTML = 'Cashflow ' + cfMonat + '<b class="' + (cf < -0.004 ? 'neg' : 'pos') + '">' + formatEur(cf) + '</b>'
       })
     }
 
@@ -2193,6 +2136,8 @@
         const f = det.querySelector('iframe')
         if (f) f.style.height = Math.max(200, Number(d.hoehe) || 0) + 'px'
       }
+      // „Aufteilung ändern" im Fenster einer Tabellenzelle
+      if (d.typ === 'ie-bank-oeffnen' && window.IEBank) window.IEBank.oeffnen(d.buchung)
       if (d.typ === 'ie-liq-gespeichert') {
         const p = properties.find(x => x.id === d.id)
         if (!p || !d.liquiditaet) return
@@ -2200,11 +2145,12 @@
         renderLiquiditaet()
         liqPropsKopfzeilen()
         renderUebersicht()
-        renderBuchungsstatus()   // Haken in der Planung wirkt sofort oben
+        renderBuchungsstatus()
+        if (window.IEBank) window.IEBank.pruefen()
       }
     })
 
-    function liqBlatt(titel, months, out) {
+    function liqBlatt(titel, months, out, gebucht) {
       const nowM = new Date().toISOString().slice(0, 7)
       const zeilen = []
       zeilen.push([{ t: titel, s: 1 }])
@@ -2222,7 +2168,7 @@
         const z = [{ t: (r.sub ? '   ' : '') + r.label, s: fett ? 1 : 0 }]
         months.forEach(m => {
           const v = Number(out[r.key]?.[m]) || 0
-          z.push(v ? { n: v, s: fett ? 3 : 2 } : { s: fett ? 3 : 2 })
+          z.push(v && window.IELiqBuchungen.sichtbar(r.key, m, v, gebucht) ? { n: v, s: fett ? 3 : 2 } : { s: fett ? 3 : 2 })
         })
         zeilen.push(z)
       })
@@ -2238,12 +2184,12 @@
         const gesamt = aggregateLiq()
         if (!gesamt.months.length) { setBtn('Keine Daten'); setTimeout(() => setBtn(alt), 2500); return }
         setBtn('… wird erstellt')
-        const blaetter = [{ name: 'Gesamtportfolio', zeilen: liqBlatt('Liquiditätsplanung – Gesamtportfolio', gesamt.months, gesamt.out), fixX: 1, fixY: 4 }]
+        const blaetter = [{ name: 'Gesamtportfolio', zeilen: liqBlatt('Liquiditätsplanung – Gesamtportfolio', gesamt.months, gesamt.out, gesamtGebucht()), fixX: 1, fixY: 4 }]
         properties
           .filter(p => p.liquiditaet && p.liquiditaet.cells && p.liquiditaet.startMonth)
           .forEach(p => {
             const r = computeProp(p.liquiditaet)
-            blaetter.push({ name: p.bezeichnung || 'Immobilie', zeilen: liqBlatt('Liquiditätsplanung – ' + (p.bezeichnung || 'Immobilie'), r.months, r.out), fixX: 1, fixY: 4 })
+            blaetter.push({ name: p.bezeichnung || 'Immobilie', zeilen: liqBlatt('Liquiditätsplanung – ' + (p.bezeichnung || 'Immobilie'), r.months, r.out, window.IELiqBuchungen.gebuchteMonate(p.liquiditaet)), fixX: 1, fixY: 4 })
           })
         await window.IEXlsx.herunterladen('Liquiditaetsplanung Portfolio ' + new Date().toISOString().slice(0, 10) + '.xlsx', blaetter)
         setBtn('✓ heruntergeladen')
@@ -2452,20 +2398,15 @@
 
     // ════════════════════════════════════════
     // BUCHUNGSSTATUS (Bankkonto)
-    // Grün, wenn eine Buchung über den Kontoauszug eingelesen wurde
-    // oder von Hand als gebucht markiert ist. Die Handmarkierung liegt
-    // in der Liquiditätsplanung der Immobilie unter „gebucht".
+    // Grün, wenn die erwarteten Zahlungen als Bankbuchung zugeordnet sind.
+    // Erwartet wird, was in einem der drei Vormonate gebucht war.
     // ════════════════════════════════════════
     const BS_ARTEN = [
-      { key: 'miete',    label: 'Miete',    zeilen: ['miete', 'nkm', 'nk', 'weitereMiete'], summen: ['miete'] },
-      { key: 'hausgeld', label: 'Hausgeld',
-        zeilen: Array.from({ length: HMAX }, (_, i) => dK('hausgeld', i + 1)), summen: [] },
-      { key: 'bank',     label: 'Darlehen',
-        zeilen: Array.from({ length: DMAX }, (_, i) => [dK('bankrate', i + 1), dK('zins', i + 1), dK('tilgung', i + 1)]).flat(),
-        summen: Array.from({ length: DMAX }, (_, i) => dK('bankrate', i + 1)) },
+      { key: 'miete',    label: 'Miete',    zeilen: ['miete', 'weitereMiete'] },
+      { key: 'hausgeld', label: 'Hausgeld', zeilen: Array.from({ length: HMAX }, (_, i) => dK('hausgeld', i + 1)) },
+      { key: 'bank',     label: 'Darlehen', zeilen: Array.from({ length: DMAX }, (_, i) => dK('bankrate', i + 1)) },
     ]
     let bsMonat = null
-    const bsTimer = {}
 
     function initBuchungsstatus() {
       if (!document.getElementById('bsTabelle')) return
@@ -2476,75 +2417,13 @@
       renderBuchungsstatus()
     }
 
-    // Welche Zeilen gehören zu einer Art, und auf welcher Summenzeile erscheint
-    // ihre Buchung auf dem Konto? (Miete = Nettokaltmiete + Nebenkosten,
-    // Darlehen = Zins + Tilgung je Darlehen.)
-    function bsTeile(art) {
-      if (art.key === 'miete') {
-        return [{ k: 'nkm', s: 'miete' }, { k: 'nk', s: 'miete' }, { k: 'weitereMiete', s: null }]
-      }
-      if (art.key === 'hausgeld') {
-        return Array.from({ length: HMAX }, (_, i) => ({ k: dK('hausgeld', i + 1), s: null }))
-      }
-      return Array.from({ length: DMAX }, (_, i) => [
-        { k: dK('zins', i + 1),    s: dK('bankrate', i + 1) },
-        { k: dK('tilgung', i + 1), s: dK('bankrate', i + 1) },
-      ]).flat()
-    }
-
-    // Gebucht ist die Art erst, wenn JEDE Zeile mit Betrag gebucht ist – aus dem
-    // Kontoauszug oder von Hand mit dem Haken in der Liquiditätsplanung.
-    function bsAllesGebucht(p, art, monat) {
-      const lq = p.liquiditaet || {}
-      const ic = lq.importedCells || {}, mk = lq.marken || {}
-      const cells = lq.cells || {}, ovr = lq.overrides || {}
-      const betrag = k => {
-        const o = (ovr[k] || {})[monat]
-        if (o !== undefined && o !== null && o !== '') return Math.abs(Number(o) || 0)
-        return Math.abs(Number((cells[k] || {})[monat]) || 0)
-      }
-      const gebucht = k => !!(ic[k + '|' + monat] || mk[k + '|' + monat] === 'ok')
-      const teile = bsTeile(art)
-      const offen = teile.filter(t => betrag(t.k) > 0.004)
-        .map(t => ({ k: t.k, s: t.s }))
-      // Festdarlehen: der Betrag steht nur in der Summenzeile
-      const summen = [...new Set(teile.map(t => t.s).filter(Boolean))]
-        .filter(s => betrag(s) > 0.004 && !offen.some(t => t.s === s))
-        .map(s => ({ k: s, s: null }))
-      const zuBuchen = offen.concat(summen)
-      if (!zuBuchen.length) return false
-      return zuBuchen.every(t => gebucht(t.k) || (t.s && gebucht(t.s)))
-    }
-
     function bsStand(p, art, monat) {
       const C = window.IECalc
-      const lq = p.liquiditaet || {}
-      const imBestand = C.uebernahme(p) <= monat
-      const t = C.cfTeile(p, monat)
-      const erwartet = imBestand && (
-        art.key === 'miete'    ? Math.abs(t.miete + t.weitereMiete) > 0.004 :
-        art.key === 'hausgeld' ? Math.abs(t.hausgeld) > 0.004 :
-                                 Math.abs(t.bankrate) > 0.004)
-      // Grün erst, wenn ALLE Positionen der Art gebucht sind: jede Miete,
-      // jedes Hausgeld, jedes Darlehen.
-      const auto = bsAllesGebucht(p, art, monat)
-      const hand = lq.gebucht && lq.gebucht[monat] ? lq.gebucht[monat][art.key] : undefined
-      const gebucht = hand !== undefined ? !!hand : auto
-
-      // Die Buchung vom Konto gegen die Summe der Zeilen halten:
-      // Miete = Nettokaltmiete + Nebenkostenvorauszahlung,
-      // Darlehen = Zins + Tilgung.
-      const bb = (lq.bankBuchungen || {})[monat] || {}
-      const soll = { miete: t.miete }
-      ;(t.bankrateN || [t.bankrate1]).forEach((r, i) => { soll[dK('bankrate', i + 1)] = r })
-      let abw = null
-      ;(art.summen || []).forEach(k => {
-        const g = bb[k]
-        if (g === undefined || g === null || g === '') return
-        const diff = Math.round((Math.abs(Number(g)) - Math.abs(soll[k] || 0)) * 100) / 100
-        if (Math.abs(diff) > 1 && !abw) abw = { zeile: k, gebucht: Number(g), soll: soll[k] || 0, diff }
-      })
-      return { erwartet, gebucht, auto, hand, abw, zaehlt: erwartet || gebucht }
+      const erwartet = art.zeilen.filter(z => C.erwartet(p, z, monat))
+      const gebucht = art.zeilen.filter(z => C.istGebucht(p, z, monat))
+      const fehlt = erwartet.filter(z => !gebucht.includes(z))
+      return { erwartet: erwartet.length > 0, gebucht: gebucht.length > 0 && !fehlt.length, zaehlt: erwartet.length + gebucht.length > 0,
+               teilweise: gebucht.length > 0 && fehlt.length > 0 }
     }
 
     function renderBuchungsstatus() {
@@ -2566,17 +2445,12 @@
       const zeilen = properties.map((p, pi) => {
         const zellen = BS_ARTEN.map(a => {
           const st = bsStand(p, a, bsMonat)
-          if (st.zaehlt) { zaehler[a.key].von++; if (st.gebucht && !st.abw) zaehler[a.key].ja++ }
-          const eur = v => Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
-          const cls = st.abw ? 'abw' : (st.gebucht ? 'ja' : (st.erwartet ? 'nein' : 'na'))
-          const titel = st.abw
-            ? `Gebucht ${eur(st.abw.gebucht)}, die Liquiditätsplanung ergibt ${eur(st.abw.soll)} `
-              + `(${st.abw.diff > 0 ? '+' : '−'}${eur(st.abw.diff)} Unterschied) – Zeilen in der Immobilie prüfen.`
-            : st.gebucht
-              ? (st.hand !== undefined ? 'gebucht (von Hand markiert)' : 'gebucht (vom Bankkonto)') + ' – klicken für „offen"'
-              : (st.erwartet ? 'noch nicht gebucht – klicken für „gebucht"' : 'in diesem Monat nicht geplant – klicken für „gebucht"')
+          if (st.zaehlt) { zaehler[a.key].von++; if (st.gebucht) zaehler[a.key].ja++ }
+          const cls = st.gebucht ? 'ja' : (st.erwartet ? 'nein' : 'na')
+          const titel = st.gebucht ? 'gebucht' : st.teilweise ? 'noch nicht vollständig gebucht'
+            : st.erwartet ? 'noch nicht gebucht' : 'keine Zahlung erwartet'
           return `<td class="bs-c"><button type="button" class="bs-dot ${cls}" title="${esc(titel)}" aria-label="${esc(a.label + ': ' + titel)}"
-                    onclick="bsUmschalten(${pi}, '${a.key}')"></button></td>`
+                    ${st.gebucht || st.teilweise ? `onclick="bsZeigen(this, ${pi}, '${a.key}')"` : 'disabled'}></button></td>`
         }).join('')
         return `<tr><td class="cf-name">${esc(p.bezeichnung || 'Immobilie')}</td>${zellen}</tr>`
       }).join('')
@@ -2600,41 +2474,15 @@
         <div class="bs-legende">
           <span><i style="background:var(--green)"></i>gebucht</span>
           <span><i style="background:var(--red)"></i>offen</span>
-          <span><span style="color:var(--red);font-weight:800;margin-right:6px">✕</span>Betrag passt nicht</span>
-          <span><i style="border:2px dashed rgba(255,255,255,0.3);width:8px;height:8px"></i>nicht geplant</span>
+          <span><i style="border:2px dashed rgba(255,255,255,0.3);width:8px;height:8px"></i>nicht erwartet</span>
         </div>`
     }
 
-    function bsUmschalten(pi, artKey) {
-      const p = properties[pi]
-      const art = BS_ARTEN.find(a => a.key === artKey)
-      if (!p || !art) return
-      const st = bsStand(p, art, bsMonat)
-      if (!p.liquiditaet) p.liquiditaet = { cells: {}, overrides: {}, notes: {} }
-      const lq = p.liquiditaet
-      if (!lq.gebucht) lq.gebucht = {}
-      if (!lq.gebucht[bsMonat]) lq.gebucht[bsMonat] = {}
-      const neu = !st.gebucht
-      // entspricht der neue Stand dem automatisch erkannten, Handmarkierung entfernen
-      if (neu === st.auto) delete lq.gebucht[bsMonat][artKey]
-      else lq.gebucht[bsMonat][artKey] = neu
-      if (!Object.keys(lq.gebucht[bsMonat]).length) delete lq.gebucht[bsMonat]
-      renderBuchungsstatus()
-
-      const ind = document.getElementById('siStatus')
-      if (ind) { ind.textContent = 'Speichern …'; ind.className = 'save-indicator saving' }
-      clearTimeout(bsTimer[p.id])
-      bsTimer[p.id] = setTimeout(async () => {
-        const { error } = await sb.from('portfolio').update({ liquiditaet: p.liquiditaet }).eq('id', p.id)
-        if (!ind) return
-        if (error) {
-          ind.textContent = '⚠ Fehler beim Speichern'; ind.className = 'save-indicator'; ind.style.color = 'var(--red)'
-          console.error('Buchungsstatus speichern fehlgeschlagen:', error)
-        } else {
-          ind.textContent = '✓ Gespeichert'; ind.className = 'save-indicator saved'; ind.style.color = ''
-          setTimeout(() => { ind.textContent = ''; ind.className = 'save-indicator' }, 2000)
-        }
-      }, 700)
+    function bsZeigen(el, pi, artKey) {
+      const p = properties[pi], art = BS_ARTEN.find(a => a.key === artKey)
+      window.IELiqBuchungen.zeigen(el, { titel: art.label + ' · ' + window.IECharts.monatName(bsMonat, true),
+        zeilen: art.zeilen, monat: bsMonat, ids: [p.id], aufteilen: id => window.IEBank.oeffnen(id),
+        manuell: () => (p.liquiditaet || {}).manuell, label: z => (LIQ_ANZEIGE.find(r => r.key === z) || { label: z }).label })
     }
 
     // ── Helfer ──
