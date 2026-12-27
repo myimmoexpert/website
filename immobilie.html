@@ -1816,13 +1816,6 @@
     // ════════════════════════════════════════
     // Zeilen wie in der Excel-Vorlage.
     // type 'input' = manuelle Eingabe, type 'calc' = berechnet (überschreibbar).
-    // Aufteilung des Hausgeldes: kommt aus den zugeordneten Bankbuchungen
-    // (liqData.hausgeldTeile) und wird nur angezeigt, nicht mitgerechnet.
-    function liqHgTeile(n) {
-      const h = n === 1 ? 'hausgeld' : 'hausgeld' + n
-      return [['umlegbar', 'Umlegbar'], ['nicht', 'Nicht umlegbar'], ['ruecklage', 'Erhaltungsrücklage']]
-        .map(([k, label]) => ({ key: h + '_' + k, label, type: 'info', sub: true, group: h, hn: n === 1 ? undefined : n, hg: h, teil: k }))
-    }
     const LIQ_ROWS = [
       // Einmaliges rund um den Kauf – standardmäßig eingeklappt
       { key: '_ekKauf',      label: 'Eigenkapital & Bank', type: 'header', toggle: 'ekkauf' },
@@ -1836,8 +1829,7 @@
       { key: 'nkm',          label: 'Nettokaltmiete',            type: 'input', sub: true, group: 'miete' },
       { key: 'nk',           label: 'Nebenkostenvorauszahlungen', type: 'input', sub: true, group: 'miete' },
       { key: 'weitereMiete', label: 'Weitere Mieteinnahmen', type: 'input' },
-      { key: 'hausgeld',     label: 'Hausgeld',          type: 'input', toggle: 'hausgeld' },
-      ...liqHgTeile(1),
+      { key: 'hausgeld',     label: 'Hausgeld',          type: 'input' },
       // Weitere Hausgeldzahlungen (2 bis 5) werden unten eingefügt
       { key: '_hausgeld',    type: 'platzhalter' },
       { key: 'bankrate',     label: 'Darlehen',          type: 'calc',  toggle: 'bankrate' },
@@ -1876,7 +1868,7 @@
       const i = LIQ_ROWS.findIndex(r => r.key === '_hausgeld')
       const extra = []
       for (let n = 2; n <= HMAX; n++) {
-        extra.push({ key: dK('hausgeld', n), label: 'Hausgeld ' + n, type: 'input', hn: n, toggle: dK('hausgeld', n) }, ...liqHgTeile(n))
+        extra.push({ key: dK('hausgeld', n), label: 'Hausgeld ' + n, type: 'input', hn: n })
       }
       LIQ_ROWS.splice(i, 1, ...extra)
     })()
@@ -2137,11 +2129,6 @@
       months.forEach(m => {
         LIQ_ROWS.forEach(r => {
           if (r.type === 'input') out[r.key][m] = inp(r.key, m)
-          // Nur solange die Aufteilung zum Betrag der Zeile passt
-          if (r.type === 'info') {
-            const t = (liqData.hausgeldTeile || {})[r.hg + '|' + m]
-            if (t && Math.abs(t.umlegbar + t.nicht + t.ruecklage - inp(r.hg, m)) < 0.01) out[r.key][m] = t[r.teil]
-          }
         })
         // Summenzeilen – nicht überschreibbar
         const miete    = out.nkm[m] + out.nk[m]                                              // Miete = NKM + NK
@@ -2216,7 +2203,7 @@
           const da = hand || window.IELiqBuchungen.sichtbar(r.key, m, val, gebucht)
           return `<td class="${cls}${note ? ' has-note' : ''}">${da
             ? `<button type="button" class="liq-cell ${val < -0.004 ? 'neg' : val > 0.004 ? 'pos' : ''}${hand ? ' lb-hand' : ''}" data-row="${r.key}" data-month="${m}">${liqFmt(val)}</button>`
-            : LIQ_FEST.includes(r.key) || r.type === 'info' ? `<span class="liq-cell" data-row="${r.key}" data-month="${m}"></span>`
+            : LIQ_FEST.includes(r.key) ? `<span class="liq-cell" data-row="${r.key}" data-month="${m}"></span>`
             : `<button type="button" class="liq-cell" data-row="${r.key}" data-month="${m}" aria-label="Leer – eintragen"></button>`}</td>`
         }).join('')
         const open = r.toggle && liqOpenGroups.has(r.toggle)
@@ -2246,7 +2233,7 @@
       scroll.querySelectorAll('button.liq-cell').forEach(cell => cell.addEventListener('click', () => {
         const { row, month } = cell.dataset
         const def = LIQ_ROWS.find(r => r.key === row)
-        const name = r => (r.type === 'info' ? LIQ_ROWS.find(x => x.key === r.hg).label + ' – ' : '') + r.label
+        const name = r => r.label
           + (r.dn > 1 && r.sub ? ' (Darlehen ' + r.dn + ')' : '')
         liqBuchungenDa.then(() => window.IELiqBuchungen.zeigen(cell, {
           titel: name(def) + ' · ' + window.IECharts.monatName(month, true), zeilen: [row], monat: month, ids: [id],
@@ -2305,7 +2292,7 @@
         })
         zeilen.push(kopf)
 
-        LIQ_ROWS.filter(r => (!r.dn || r.dn <= liqDarlehenAnzahl()) && (!r.hn || r.hn <= liqHausgeldAnzahl()) && (r.type !== 'info' || (r.hn || 1) <= liqHausgeldAnzahl())).forEach(r => {
+        LIQ_ROWS.filter(r => (!r.dn || r.dn <= liqDarlehenAnzahl()) && (!r.hn || r.hn <= liqHausgeldAnzahl())).forEach(r => {
           const fett = r.type === 'header' || r.strong || r.total || r.type === 'calc'
           const zeile = [{ t: (r.sub ? '   ' : '') + r.label, s: fett ? 1 : 0 }]
           if (r.type !== 'header') {

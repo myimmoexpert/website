@@ -57,8 +57,8 @@
   function istDarlehen (kat) { return /^bankrate\d?$/.test(kat || '') }
   function istHausgeld (kat) { return /^hausgeld\d?$/.test(kat || '') }
 
-  // Woraus sich ein Betrag zusammensetzt. „zelle" = Zeile der Tabelle;
-  // beim Hausgeld bleibt es eine Zeile, die Teile stehen nur darunter.
+  // Woraus sich ein Betrag zusammensetzt. „zelle" = Zeile der Tabelle.
+  // Hausgeld bleibt ungeteilt: Umlegbares und Rücklage stehen erst mit der Abrechnung fest.
   function teile (kat) {
     if (kat === 'miete') {
       return [{ k: 'nkm', l: 'Nettokaltmiete', zelle: 'nkm' },
@@ -67,10 +67,6 @@
     if (istDarlehen(kat)) {
       var n = nr(kat, 'bankrate')
       return [{ k: 'tilgung', l: 'Tilgung', zelle: dK('tilgung', n) }, { k: 'zins', l: 'Zinsen', zelle: dK('zins', n) }]
-    }
-    if (istHausgeld(kat)) {
-      return [{ k: 'umlegbar', l: 'Umlegbar' }, { k: 'nicht', l: 'Nicht umlegbar' },
-              { k: 'ruecklage', l: 'Erhaltungsrücklage', kurz: 'Rücklage' }]
     }
     return null
   }
@@ -108,7 +104,7 @@
     }
     return JSON.stringify(felder.map(function (k) { return f(o && o[k]) || {} }))
   }
-  var LQ_FELDER = ['cells', 'bankBuchungen', 'hausgeldTeile', 'importedCells', 'darlehen']
+  var LQ_FELDER = ['cells', 'bankBuchungen', 'importedCells', 'darlehen']
 
   // Tabellen der genannten Immobilien neu aufbauen und speichern
   async function planungSchreiben (ids, admVorher) {
@@ -219,7 +215,7 @@
       ? window.IECalc.monatPlus(m, 1) : m
   }
 
-  // Miete und Hausgeld: gemerkte Aufteilung der letzten gleich hohen Buchung
+  // Miete: gemerkte Aufteilung der letzten gleich hohen Buchung
   function gleicheArt (x, b, propId, kat) {
     return x !== b && !x.ignoriert && String(x.immobilie_id) === String(propId) && x.kategorie === kat &&
       Math.abs(Math.abs(x.betrag) - Math.abs(b.betrag)) < 0.005
@@ -249,7 +245,6 @@
     var t = teile(kat), p = immobilie(propId), abs = Math.abs(b.betrag), g = gemerkt(b, propId, kat)
     if (!t || !p) return null
     if (g) return g
-    if (!t[0].zelle) return null
     // Was laut Plan nach anderen Buchungen desselben Monats noch offen ist
     var rest = t.map(function (x) {
       var schon = 0
@@ -275,7 +270,7 @@
     return { art: zugeordnet(b) ? 'ok' : 'offen', immobilie_id: immobilie(b.immobilie_id) ? b.immobilie_id : null, kategorie: b.kategorie }
   }
 
-  // Spalte „Aufteilung": nur bei Miete, Darlehen und Hausgeld
+  // Spalte „Aufteilung": nur bei Miete und Darlehen
   function aufteilungHtml (b) {
     var t = !b.ignoriert && teileAnzeige(b.kategorie)
     if (!t) return ''
@@ -421,7 +416,7 @@
     // gilt weiter, solange die Kategorie dieselbe ist.
     var gleich = kat && kat === b.kategorie
     var m = prop && kat ? (gleich && b.monat) || monatFuer(b, prop, kat) : null
-    var a = gleich && !ausPlan(b) ? b.aufteilung : null
+    var a = gleich && teile(kat) && !ausPlan(b) ? b.aufteilung : null
     speichern([{ b: b, neu: {
       immobilie_id: prop ? String(prop) : null, kategorie: kat, monat: m,
       aufteilung: a || (m ? automatisch(b, prop, kat, m) : null), ignoriert: false,
@@ -435,7 +430,7 @@
     // Vorschlag aus Tilgungsplan bzw. letzter gleich hoher Buchung; gilt erst nach „Speichern"
     var a = b.aufteilung || (b.immobilie_id && b.monat ? aufteilungFuer(b, b.immobilie_id, kat, b.monat) : null) || {}
     var f = window.IELiqBuchungen.oeffnen(knopf,
-      '<div class="lb-kopf"><b>' + (kat === 'miete' ? 'Miete' : istDarlehen(kat) ? 'Darlehensrate' : 'Hausgeld') + ' ' + zahl(abs) + ' €</b>' +
+      '<div class="lb-kopf"><b>' + (kat === 'miete' ? 'Miete' : 'Darlehensrate') + ' ' + zahl(abs) + ' €</b>' +
       '<button type="button" data-zu aria-label="Schließen">✕</button></div><div class="lb-ein">' +
       t.map(function (x) {
         return '<label><span>' + esc(x.l) + '</span><input type="text" data-t="' + x.k + '" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' +
@@ -468,16 +463,9 @@
     }
     // Der letzte freie Teil ergänzt sich von selbst
     function ergaenzen (k) {
-      var w = lesen(feld(k).value), ausgleich
+      var w = lesen(feld(k).value), ausgleich = t[0].k === k ? t[1].k : t[0].k
       if (w === null || isNaN(w)) return
-      if (t.length === 2) ausgleich = t[0].k === k ? t[1].k : t[0].k
-      else {
-        // Hausgeld: der Rest ist die Rücklage; wird sie selbst geändert, der nicht umlegbare Teil
-        ausgleich = k === 'ruecklage' ? 'nicht' : 'ruecklage'
-        var anderer = k === 'umlegbar' ? 'nicht' : 'umlegbar'
-        if (lesen(feld(anderer).value) === null) return
-      }
-      var r = RUND(abs - t.reduce(function (s, x) { return x.k === ausgleich ? s : s + (lesen(feld(x.k).value) || 0) }, 0))
+      var r = RUND(abs - w)
       if (r >= 0) feld(ausgleich).value = zahl(r)
     }
     function sichern () {

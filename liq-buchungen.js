@@ -37,7 +37,6 @@
     var teil = null
     if ((zeile === 'nkm' || zeile === 'nk') && k === 'miete') teil = a[zeile]
     else if ((m = zeile.match(/^(zins|tilgung)(\d?)$/)) && k === 'bankrate' + m[2]) teil = a[m[1]]
-    else if ((m = zeile.match(/^(hausgeld\d?)_(\w+)$/)) && k === m[1]) teil = a[m[2]]
     return Number(teil) ? vz * Number(teil) : null
   }
 
@@ -69,8 +68,8 @@
     if (z === 'nkm' || z === 'nk') return 'miete'
     return z.replace(/^(zins|tilgung)(\d?)$/, 'bankrate$2')
   }
-  // Miete, Darlehen und Hausgeld gelten erst mit vollständiger Aufteilung als gebucht
-  var TEILE = { miete: ['nkm', 'nk'], bankrate: ['zins', 'tilgung'], hausgeld: ['umlegbar', 'nicht', 'ruecklage'] }
+  // Miete und Darlehen gelten erst mit vollständiger Aufteilung als gebucht
+  var TEILE = { miete: ['nkm', 'nk'], bankrate: ['zins', 'tilgung'] }
   function aufgeteilt (b) {
     var t = TEILE[String(b.kategorie || '').replace(/\d$/, '')], a = b.aufteilung
     if (!t) return true
@@ -83,7 +82,7 @@
      gesetzten Werte darüberlegen. p liefert Kennung und Übernahmestichtag. */
   function aufbauen (p, lq) {
     var C = window.IECalc
-    var neu = { cells: {}, bankBuchungen: {}, hausgeldTeile: {}, importedCells: {} }
+    var neu = { cells: {}, bankBuchungen: {}, importedCells: {} }
     var plus = function (ziel, a, b, w) { if (!ziel[a]) ziel[a] = {}; ziel[a][b] = rund((ziel[a][b] || 0) + w) }
     buchungen.forEach(function (b) {
       if (!zugeordnet(b) || String(b.immobilie_id) !== String(p.id)) return
@@ -96,11 +95,6 @@
       })
       if (teile.length > 1) plus(neu.bankBuchungen, b.monat, b.kategorie, b.betrag)
       neu.importedCells[b.kategorie + '|' + b.monat] = true
-      if (/^hausgeld\d?$/.test(b.kategorie) && b.aufteilung) {
-        ;['umlegbar', 'nicht', 'ruecklage'].forEach(function (k) {
-          plus(neu.hausgeldTeile, b.kategorie + '|' + b.monat, k, anteil(b, b.kategorie + '_' + k) || 0)
-        })
-      }
     })
     Object.keys(lq.manuell || {}).forEach(function (k) {
       var t = k.split('|')
@@ -108,9 +102,9 @@
       neu.cells[t[0]][t[1]] = Number(lq.manuell[k].v) || 0
       neu.importedCells[k] = true
       neu.importedCells[kategorieVon(t[0]) + '|' + t[1]] = true
-      delete neu.hausgeldTeile[k]
     })
     Object.assign(lq, neu)
+    delete lq.hausgeldTeile   // früher: Aufteilung des Hausgeldes
     // So viele Darlehen, wie belegt sind, mindestens die angelegten
     var n = Math.max(1, Number(lq.darlehenMin) || Number((lq.archiv || {}).darlehen) || 1)
     for (var i = C.DARLEHEN_MAX; i > n; i--) if (neu.cells[C.dKey('zins', i)] || neu.cells[C.dKey('tilgung', i)]) n = i
@@ -293,7 +287,7 @@
       return '<div class="lb-z' + (x.aus ? ' lb-aus' : '') + '"><div><span class="lb-wer">' + esc(b.gegenpartei || b.zweck || 'Buchung') + '</span>' +
         '<span class="lb-sub">' + d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) + wo(b.immobilie_id) + (x.aus ? ' · überschrieben' : '') + '</span>' +
         (b.gegenpartei && b.zweck ? '<span class="lb-sub">' + esc(b.zweck) + '</span>' : '') +
-        (o.aufteilen && /^(miete|(hausgeld|bankrate)\d?)$/.test(b.kategorie) ? '<button type="button" class="lb-link" data-auf="' + esc(b.id) + '">Aufteilung ändern</button>' : '') + '</div>' +
+        (o.aufteilen && /^(miete|bankrate\d?)$/.test(b.kategorie) ? '<button type="button" class="lb-link" data-auf="' + esc(b.id) + '">Aufteilung ändern</button>' : '') + '</div>' +
         '<div class="lb-b"><span class="' + klasse(x.w) + '">' + zahl(x.w) + ' €</span>' +
         (Math.abs(x.w - b.betrag) > 0.004 ? '<span class="lb-sub">von ' + zahl(b.betrag) + ' €</span>' : '') + '</div></div>'
     }).join('')
