@@ -193,13 +193,24 @@
   }
 
   // ── Monat und Aufteilung vorbelegen ───────────────────────────
-  // Anhaltspunkt für die Aufteilung: importierter Tilgungsplan, bei der Miete auch
-  // die früher in der Tabelle erfassten Werte dieses Monats
-  function plan (p, zeile, m, nurPlan) {
+  // Anhaltspunkt für die Aufteilung: beim Darlehen der Tilgungsplan, bei der
+  // Miete die früher in der Tabelle erfassten Werte dieses Monats
+  function plan (p, zeile, m) {
     var lq = p.liquiditaet || {}, a = lq.archiv || {}, tp = (lq.tilgungsplan || {})[zeile] || {}
     var w = tp[m] !== undefined ? tp[m] : (a.planWerte || {})[zeile + '|' + m]
-    if (w === undefined && (!nurPlan || (a.importedCells || {})[zeile + '|' + m])) w = ((a.cells || {})[zeile] || {})[m]
+    if (w === undefined && (!/^(zins|tilgung)/.test(zeile) || archivPlan(a, zeile, m))) w = ((a.cells || {})[zeile] || {})[m]
     return RUND(Number(w) || 0)
+  }
+  // Bis Dezember 2026 schrieb der Import des Tilgungsplans direkt in die Tabelle, seine
+  // Werte liegen deshalb im Archiv. Von einer gleichbleibenden Schätzung unterscheidet
+  // sie, dass sich die Zinsen von Rate zu Rate ändern.
+  function archivPlan (a, zeile, m) {
+    var z = (a.cells || {})[zeile.replace('tilgung', 'zins')] || {}, werte = {}
+    for (var i = -12; i <= 12; i++) {
+      var w = Number(z[window.IECalc.monatPlus(m, i)])
+      if (w) werte[RUND(w)] = true
+    }
+    return Object.keys(werte).length >= 3
   }
   function schonGebucht (propId, kat, m, ausser) {
     return buchungen.some(function (x) {
@@ -253,7 +264,7 @@
           schon += Number((y.aufteilung || {})[x.k]) || 0
         }
       })
-      return Math.max(0, RUND(Math.abs(plan(p, x.zelle, m, istDarlehen(kat))) - schon))
+      return Math.max(0, RUND(Math.abs(plan(p, x.zelle, m)) - schon))
     })
     var summe = RUND(rest[0] + rest[1])
     if (!summe) return null
@@ -436,6 +447,7 @@
         return '<label><span>' + esc(x.l) + '</span><input type="text" data-t="' + x.k + '" inputmode="decimal" autocomplete="off" placeholder="0,00" value="' +
           (a[x.k] === undefined ? '' : zahl(a[x.k])) + '" /></label>'
       }).join('') +
+      (istDarlehen(kat) ? '<button type="button" class="lb-plan">Aus Tilgungsplan übernehmen</button>' : '') +
       '<div class="lb-fuss"><span class="lb-fehler"></span><button type="button" class="lb-ok">Speichern</button></div></div>',
       function () {
         // Klick daneben: vollständige Änderung übernehmen – kurz danach, damit der Klick sein Ziel noch erreicht
@@ -490,6 +502,21 @@
       e.preventDefault(); sichern()
     })
     f.querySelector('.lb-ok').addEventListener('click', sichern)
+    // Zinsen laut Plan, der Rest der gebuchten Rate ist Tilgung
+    var planKnopf = f.querySelector('.lb-plan')
+    if (planKnopf) planKnopf.addEventListener('click', function () {
+      var p = immobilie(b.immobilie_id), m = b.monat || b.datum.slice(0, 7), n = nr(kat, 'bankrate')
+      var zins = p ? Math.abs(plan(p, dK('zins', n), m)) : 0, tilgung = p ? Math.abs(plan(p, dK('tilgung', n), m)) : 0
+      var melden = function (text) { var x = f.querySelector('.lb-fehler'); x.className = 'lb-fehler'; x.textContent = text }
+      if (!p) return melden('Bitte zuerst die Immobilie wählen.')
+      if (!zins && !tilgung) return melden('Kein Tilgungsplan für ' + (n > 1 ? 'Darlehen ' + n + ', ' : '') + monatName(m) + ' vorhanden.')
+      if (zins > abs) return melden('Passt nicht: Zinsen laut Plan ' + zahl(zins) + ' €.')
+      feld('zins').value = zahl(zins)
+      feld('tilgung').value = zahl(RUND(abs - zins))
+      geaendert = true
+      anzeigen()
+      if (Math.abs(zins + tilgung - abs) > 0.005) melden('Rate laut Plan ' + zahl(RUND(zins + tilgung)) + ' € – bitte prüfen.')
+    })
     anzeigen()
     if (window.matchMedia('(hover: hover)').matches) { var e1 = f.querySelector('input'); e1.focus({ preventScroll: true }); e1.select() }
   }
